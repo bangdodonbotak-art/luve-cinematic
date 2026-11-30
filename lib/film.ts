@@ -77,7 +77,7 @@ export const ACTS: Act[] = [
     poster: "/posters/luve_video_03.jpg",
     wash: "#e8a020",
     particles: "spark",
-    bottle: { scale: 0.62, x: 0, y: 7, rot: 0 },
+    bottle: { scale: 0.62, x: 18, y: 7, rot: 0 },
     objectPosition: "50% 28%",
   },
   {
@@ -94,7 +94,7 @@ export const ACTS: Act[] = [
     poster: "/posters/luve_video_landscape_002.jpg",
     wash: "#b7c25a",
     particles: "dust",
-    bottle: { scale: 0.86, x: 9, y: 0, rot: -1.5 },
+    bottle: { scale: 0.86, x: 27, y: 0, rot: -1.5 },
     objectPosition: "50% 50%",
   },
   {
@@ -111,7 +111,7 @@ export const ACTS: Act[] = [
     poster: "/posters/luve_video_landscape_004.jpg",
     wash: "#e8c8c0",
     particles: "petal",
-    bottle: { scale: 0.92, x: 11, y: -2, rot: 1.5 },
+    bottle: { scale: 0.92, x: 29, y: -2, rot: 1.5 },
     objectPosition: "50% 50%",
   },
   {
@@ -128,7 +128,7 @@ export const ACTS: Act[] = [
     poster: "/posters/luve_video_02.jpg",
     wash: "#8a5a22",
     particles: "ember",
-    bottle: { scale: 0.8, x: 7, y: 4, rot: 0 },
+    bottle: { scale: 0.8, x: 25, y: 4, rot: 0 },
     objectPosition: "50% 30%",
   },
   {
@@ -146,7 +146,7 @@ export const ACTS: Act[] = [
     poster: "/posters/luve_video_landscape_001.jpg",
     wash: "#7fb2e5",
     particles: "rain",
-    bottle: { scale: 0.98, x: 10, y: 0, rot: -1 },
+    bottle: { scale: 0.98, x: 28, y: 0, rot: -1 },
     objectPosition: "50% 40%",
   },
   {
@@ -163,7 +163,7 @@ export const ACTS: Act[] = [
     poster: "/posters/luve_video_landscape.jpg",
     wash: "#e8a020",
     particles: "gold",
-    bottle: { scale: 1.18, x: 13, y: 0, rot: 0 },
+    bottle: { scale: 1.18, x: 31, y: 0, rot: 0 },
     objectPosition: "50% 50%",
   },
 ];

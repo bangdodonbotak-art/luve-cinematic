@@ -40,6 +40,43 @@ body {
   mix-blend-mode: overlay;
 }
 
+/* Padel-ball custom cursor (desktop, fine pointer only — see PadelCursor.tsx).
+   The ball trails the pointer with a lerp, grows over anything clickable,
+   and squashes on press like a bounce. The seam spins slowly. The native
+   cursor is hidden only while the ball is active (html.padel-cursor). */
+.padel-ball {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  will-change: transform, opacity;
+}
+.padel-ball svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: padel-spin 9s linear infinite;
+}
+@keyframes padel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+html.padel-cursor,
+html.padel-cursor * {
+  cursor: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .padel-ball {
+    display: none;
+  }
+}
+
 /* Act text blocks: crossfade + rise on act change */
 .act-text {
   opacity: 0;

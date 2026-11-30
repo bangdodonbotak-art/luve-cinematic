@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import PadelCursor from "./PadelCursor";
 import { ACTS, ACT_COUNT, WA_LINK, formatTimecode } from "@/lib/film";
 import Particles from "./Particles";
 
@@ -165,7 +166,7 @@ export default function Experience() {
         const A = ACTS[k0].bottle;
         const B = ACTS[k1].bottle;
         const scale = lerp(A.scale, B.scale, t) * (mobileRef.current ? 0.85 : 1);
-        const x = lerp(A.x, B.x, t);
+        const x = lerp(A.x, B.x, t) * (mobileRef.current ? 0.45 : 1);
         const y = lerp(A.y, B.y, t);
         const rot = lerp(A.rot, B.rot, t);
         b.style.transform = `translate(${x.toFixed(2)}vw, ${y.toFixed(2)}vh) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
@@ -231,6 +232,10 @@ export default function Experience() {
       scrub: 0.6,
       onUpdate: (self) => applyProgress(self.progress),
     });
+    // Apply the initial state once: ScrollTrigger's onUpdate does not
+    // reliably fire before the first scroll, so without this the bottle
+    // would sit on its hardcoded inline style (old act-0 position).
+    applyProgress(st.progress);
 
     return () => {
       st.kill();
@@ -372,6 +377,7 @@ export default function Experience() {
 
   return (
     <div ref={rootRef} className="film-root">
+      <PadelCursor />
       {/* ---------- scroll container: 6 acts x 100vh ---------- */}
       <div ref={scrollRef} className="relative" style={{ height: "600vh" }}>
         <div
@@ -440,7 +446,7 @@ export default function Experience() {
             ref={bottleRef}
             className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center"
             style={{
-              transform: "translate(0vw, 7vh) rotate(0deg) scale(0.62)",
+              transform: "translate(18vw, 7vh) rotate(0deg) scale(0.62)",
             }}
             aria-hidden="true"
           >
@@ -448,7 +454,7 @@ export default function Experience() {
             <img
               src="/bottle-cutout.webp"
               alt=""
-              className="h-[46svh] w-auto max-w-none object-contain md:h-[62svh]"
+              className="h-[15svh] w-auto max-w-none object-contain md:h-[30svh]"
               draggable={false}
             />
           </div>
