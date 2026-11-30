@@ -21,7 +21,7 @@ export default function StaticFallback() {
         <section className="px-5 pt-10 pb-16 text-center md:px-10 md:pt-16">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/bottle-studio.jpg"
+            src="/bottle-cutout.webp"
             alt="LUVE Eau de Parfum bottle — amber glass, gold collar, black faceted cap"
             className="mx-auto h-auto w-full max-w-[560px]"
           />

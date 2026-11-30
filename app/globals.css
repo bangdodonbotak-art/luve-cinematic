@@ -40,25 +40,6 @@ body {
   mix-blend-mode: overlay;
 }
 
-/* Bottle photo: feathered oval mask so the pure-black studio background
-   melts into the film instead of showing as a hard rectangle. Feather is
-   deliberately VERY wide (opaque 22% -> transparent 82%) so no black ring
-   reads as a hole — the dark pool becomes a soft spotlight. */
-.bottle-mask {
-  -webkit-mask-image: radial-gradient(
-    ellipse 80% 74% at 50% 50%,
-    black 22%,
-    rgba(0, 0, 0, 0.62) 46%,
-    transparent 82%
-  );
-  mask-image: radial-gradient(
-    ellipse 80% 74% at 50% 50%,
-    black 22%,
-    rgba(0, 0, 0, 0.62) 46%,
-    transparent 82%
-  );
-}
-
 /* Act text blocks: crossfade + rise on act change */
 .act-text {
   opacity: 0;

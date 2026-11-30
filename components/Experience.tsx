@@ -54,6 +54,12 @@ export default function Experience() {
   const bottleRef = useRef<HTMLDivElement>(null);
   const washRef = useRef<HTMLDivElement>(null);
   const timecodeRef = useRef<HTMLSpanElement>(null);
+  // Last progress value actually shown in the HUD timecode. ScrollTrigger
+  // scrub (0.6) keeps easing after the user stops scrolling, so the raw
+  // progress jitters a hair backwards/forwards while idle — without a
+  // deadband the HUD timecode visibly ticks backwards (audit 30 Nov 2026).
+  // Only repaint the timecode when progress moved enough to matter.
+  const lastTcProgressRef = useRef(-1);
   const fillRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -101,7 +107,13 @@ export default function Experience() {
       const idx = Math.min(ACT_COUNT - 1, Math.floor(af));
 
       if (timecodeRef.current) {
-        timecodeRef.current.textContent = formatTimecode(progress);
+        if (
+          lastTcProgressRef.current < 0 ||
+          Math.abs(progress - lastTcProgressRef.current) >= 0.0001
+        ) {
+          lastTcProgressRef.current = progress;
+          timecodeRef.current.textContent = formatTimecode(progress);
+        }
       }
       if (fillRef.current) {
         fillRef.current.style.width = `${(progress * 100).toFixed(2)}%`;
@@ -149,7 +161,7 @@ export default function Experience() {
   useEffect(() => {
     const items = [
       loadImage("/posters/luve_video_03.jpg"),
-      loadImage("/bottle-studio.jpg"),
+      loadImage("/bottle-cutout.webp"),
       loadImage("/posters/luve_video_landscape_002.jpg"),
       loadImage("/posters/luve_video_landscape_004.jpg"),
       typeof document !== "undefined" && document.fonts
@@ -417,9 +429,9 @@ export default function Experience() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/bottle-studio.jpg"
+              src="/bottle-cutout.webp"
               alt=""
-              className="bottle-mask h-[46svh] w-auto max-w-none object-contain md:h-[62svh]"
+              className="h-[46svh] w-auto max-w-none object-contain md:h-[62svh]"
               draggable={false}
             />
           </div>
