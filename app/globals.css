@@ -1,26 +1,137 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #0a0a0b;
+  --color-bone: #ede8e0;
+  --color-ember: #e8a020;
+  --color-signal: #7fb2e5;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ink);
+  scroll-behavior: auto;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--color-ember);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 3px;
+}
+
+/* Film grain — static SVG turbulence, cheap */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+}
+
+/* Bottle photo: feathered oval mask so the pure-black studio background
+   melts into the film instead of showing as a hard rectangle. Feather is
+   deliberately VERY wide (opaque 22% -> transparent 82%) so no black ring
+   reads as a hole — the dark pool becomes a soft spotlight. */
+.bottle-mask {
+  -webkit-mask-image: radial-gradient(
+    ellipse 80% 74% at 50% 50%,
+    black 22%,
+    rgba(0, 0, 0, 0.62) 46%,
+    transparent 82%
+  );
+  mask-image: radial-gradient(
+    ellipse 80% 74% at 50% 50%,
+    black 22%,
+    rgba(0, 0, 0, 0.62) 46%,
+    transparent 82%
+  );
+}
+
+/* Act text blocks: crossfade + rise on act change */
+.act-text {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.act-text.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Linger hint pulse */
+@keyframes lingerPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.linger-pulse {
+  animation: lingerPulse 1.6s ease-in-out infinite;
+}
+
+/* Loader drop fall */
+@keyframes dropFall {
+  0% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+.drop-fall {
+  animation: dropFall 1.4s ease-in infinite;
+}
+
+@keyframes mistIn {
+  from {
+    opacity: 0;
+    letter-spacing: 0.6em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.28em;
+  }
+}
+.mist-in {
+  animation: mistIn 1.8s ease-out both;
+}
+
+/* ---- Reduced motion: film hidden, static page shown ---- */
+.static-root {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-root {
+    display: none !important;
+  }
+  .static-root {
+    display: block !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }
