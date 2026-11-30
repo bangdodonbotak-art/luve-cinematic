@@ -112,7 +112,24 @@ export default function Experience() {
           Math.abs(progress - lastTcProgressRef.current) >= 0.0001
         ) {
           lastTcProgressRef.current = progress;
-          timecodeRef.current.textContent = formatTimecode(progress);
+          // Snap the DISPLAYED timecode to the act's nominal time when
+          // settled within 0.0005 of its centre (~1.4 s of film time):
+          // scrub easing otherwise leaves the HUD 10-15 frames short of
+          // the label (audit 30 Nov 2026: FLORAL stuck at 00:59:59:11).
+          // Mid-transition the value still interpolates freely.
+          const nearestCentre =
+            (Math.min(
+              ACT_COUNT - 1,
+              Math.floor(progress * ACT_COUNT),
+            ) +
+              0.5) /
+            ACT_COUNT;
+          const displayProgress =
+            Math.abs(progress - nearestCentre) < 0.0005
+              ? nearestCentre
+              : progress;
+          timecodeRef.current.textContent =
+            formatTimecode(displayProgress);
         }
       }
       if (fillRef.current) {
