@@ -50,6 +50,14 @@ if (SNAPSHOT || !existsSync(snapDir)) {
     mkdirSync(join(target, ".."), { recursive: true });
     writeFileSync(target, fp, "utf8");
   }
+  if (current.size === 0) {
+    // 6 Des 2026 (c971d68): on Vercel the snapshot is 0 pages even though
+    // pass 1 prerendered 7 static pages — the determinism check is vacuous.
+    // Loud warning, not a failure: the CSP-hash fallback carries the deploy.
+    console.log(
+      "[verify-build-determinism] WARNING — snapshot has 0 pages (no built HTML found); determinism check is vacuous",
+    );
+  }
   console.log(`[verify-build-determinism] snapshot written (${current.size} pages)`);
   process.exit(0);
 }
@@ -70,5 +78,10 @@ for (const [rel, fp] of current) {
 if (diffs) {
   console.error(`[verify-build-determinism] FAIL — ${diffs} difference(s) between passes`);
   process.exit(1);
+}
+if (current.size === 0) {
+  console.log(
+    "[verify-build-determinism] WARNING — pass 2 has 0 pages (no built HTML found); determinism check is vacuous",
+  );
 }
 console.log(`[verify-build-determinism] OK — pass 1 and pass 2 agree (${current.size} pages)`);

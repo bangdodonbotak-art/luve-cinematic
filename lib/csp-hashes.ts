@@ -3,10 +3,10 @@
 export const SCRIPT_HASHES: string[] = [
   "sha256-/TvVCADJq1w9R0TbVgGJDfPULTywgDRxmq+TFgU9wOk=",
   "sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=",
-  "sha256-lVd9GdonJMi4bLK9UxPMjKxDPgD5w+3DUDM/o7a/W8w=",
+  "sha256-BJfGjH9KV6seUhsKwZQItPFPSlJO4GawMSOYeNwkqik=",
   "sha256-iVfCHfmgn+pm+xGqaGNkwkOvQQYjprlBf/JgaGFE6Gk=",
-  "sha256-R2ZUVoPOjG5IlWK6W+2X2OrG03U4nZhsZQamcCmSJsg=",
-  "sha256-l+ulcHDw4FmyA1n0ztTPXOmUdhgCXoExvFnifCVqY/A="
+  "sha256-tGS8G1MkpdqOl2mqIJ34zCz2Kzrwec+p75sh08WMuFM=",
+  "sha256-Zx0Pla2xn3o231Z3UlHn1mRiMmPnv63t13LSwm0q5JM="
 ];
 export const STYLE_HASHES: string[] = [
   "sha256-Wwucq8eX2r0YFymkQhDXm5hN0+FfSvI3s4JSSaqa4iw=",

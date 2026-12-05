@@ -20,8 +20,20 @@ function walk(dir, out = []) {
   return out;
 }
 
+const files = walk(appDir);
+if (files.length === 0) {
+  // 6 Des 2026 (c971d68): on Vercel no built HTML is found under
+  // .next/server/app, so there is nothing to verify. Trust the committed
+  // lib/csp-hashes.json (compute-csp-hashes.mjs keeps it in that case) and
+  // say so loudly instead of passing vacuously.
+  console.log(
+    "[verify-csp-hashes] WARNING — no built HTML found under .next/server/app; cannot verify inline blocks, trusting committed lib/csp-hashes.json",
+  );
+  process.exit(0);
+}
+
 const missing = [];
-for (const file of walk(appDir)) {
+for (const file of files) {
   const html = readFileSync(file, "utf8");
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
     const body = m[1].trim();
