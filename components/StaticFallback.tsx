@@ -53,15 +53,24 @@ export default function StaticFallback() {
             <p className="mt-5 max-w-[640px] font-display text-[clamp(21px,2.6vw,32px)] leading-snug font-light italic">
               {i === 0 ? HERO_LINE : a.sceneCopy}
             </p>
-            <p className="mt-4 font-display text-[clamp(18px,2vw,24px)] font-light italic text-bone/90">
-              {a.line}
-            </p>
+            {/* M3: Act 0's `line` IS the hero line — rendering it again
+                would duplicate "Eight hours in ninety seconds…" verbatim. */}
+            {i !== 0 && (
+              <p className="mt-4 font-display text-[clamp(18px,2vw,24px)] font-light italic text-bone/90">
+                {a.line}
+              </p>
+            )}
             <p className="mt-4 text-[11px] uppercase tracking-[0.3em] text-bone/70">
               {a.notes.join("  ·  ")}
             </p>
-            <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-bone/50">
-              {a.epitaph.join(" ")}
-            </p>
+            {/* M3: Act 0's epitaph ("One spray. Four worlds. Ninety
+                seconds.") restates the notes line above + the hero line —
+                skip it so neither reads twice. */}
+            {i !== 0 && (
+              <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-bone/50">
+                {a.epitaph.join(" ")}
+              </p>
+            )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={a.poster}

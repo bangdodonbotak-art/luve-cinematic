@@ -1,4 +1,4 @@
-import { ACTS } from "./film";
+import { ACTS, GRADE_ALPHA_WASH } from "./film";
 import { gradeState } from "./grade-state";
 
 export interface GradePair {
@@ -53,6 +53,14 @@ export function updateGrade(v: number): void {
     stageEl.style.setProperty("--time-grade", String(clamped));
   }
   listeners.forEach((cb) => cb(clamped));
+}
+
+/** The grade is a WASH, not a wall (blueprint §3.1): any grade colour —
+ *  including the colour-mix interpolation between two acts — is laid over
+ *  the footage at GRADE_ALPHA_WASH (20%), the rest transparent. Both the
+ *  old grade layer and the new TimeFront layer MUST go through this. */
+export function washColor(interpolated: string): string {
+  return `color-mix(in oklch, ${interpolated} ${GRADE_ALPHA_WASH * 100}%, transparent)`;
 }
 
 /** Snap grade to one act instantly (cold start / hash snap / reduced). */

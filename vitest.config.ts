@@ -7,7 +7,7 @@ export default defineConfig({
     alias: { "@": path.resolve(__dirname, ".") },
   },
   test: {
-    include: ["tests/**/*.spec.ts"],
+    include: ["tests/**/*.spec.ts", "tests/**/*.spec.tsx"],
     exclude: ["tests/e2e/**"],
     environment: "node",
   },

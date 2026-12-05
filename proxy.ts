@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SCRIPT_HASHES } from "@/lib/csp-hashes";
+import { SCRIPT_HASHES, STYLE_HASHES } from "@/lib/csp-hashes";
 
 /**
  * CSP from generated hashes (lib/csp-hashes.ts, written by
@@ -14,19 +14,19 @@ import { SCRIPT_HASHES } from "@/lib/csp-hashes";
 export function proxy() {
   if (process.env.NODE_ENV !== "production") return NextResponse.next();
   const scriptSrc = ["'self'", ...SCRIPT_HASHES.map((h) => `'${h}'`)].join(" ");
-  // style-src: 'self' + 'unsafe-inline' ONLY — no hashes. The film writes
-  // inline `style` attributes everywhere (React style props, GSAP), and
-  // CSP hashes do NOT apply to style attributes; worse, the browser
-  // IGNORES 'unsafe-inline' whenever a hash is present in the same list,
-  // so mixing the two blocks every inline style. Inline <style> blocks
-  // are still hash-generated + verified (verify-csp-hashes.mjs), they are
-  // simply covered by 'unsafe-inline' at runtime. Script-src stays
-  // hash-only (no unsafe-inline).
-  const styleSrc = ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"].join(" ");
+  // style-src: hash-only (the 2 inline <style> blocks are hashed +
+  // verified by verify-csp-hashes.mjs). Inline `style` ATTRIBUTES
+  // (React style props, GSAP) cannot be hashed, so they are allowed by
+  // the SEPARATE directive style-src-attr 'unsafe-inline' (blueprint §8
+  // Revisi 14) — a separate directive, so its 'unsafe-inline' is NOT
+  // ignored the way it would be inside the style-src list itself.
+  // Script-src stays hash-only (no unsafe-inline).
+  const styleSrc = ["'self'", ...STYLE_HASHES.map((h) => `'${h}'`), "https://fonts.googleapis.com"].join(" ");
   const csp = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
-    `style-src ${styleSrc} https://fonts.googleapis.com`,
+    `style-src ${styleSrc}`,
+    `style-src-attr 'self' 'unsafe-inline'`,
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",

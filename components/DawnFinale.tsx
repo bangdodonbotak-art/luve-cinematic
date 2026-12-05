@@ -3,8 +3,10 @@ import { advisorHours, labelPersonalisation } from "@/lib/site-data";
 
 /**
  * S4 — Dawn / The Bottle. The ONLY full-bleed light band (bone #EDE8E0):
- * morning after eight hours. Largest bottle, still-life backdrop
- * (static webp, NOT video), advisor WhatsApp CTA. No price, no size.
+ * morning after eight hours. Largest bottle, advisor WhatsApp CTA.
+ * No price, no size. M2: ONE bottle only — the still-life backdrop used to
+ * stack its own bottle almost exactly under this cutout (ghost double +
+ * doubled "LUVE" wordmark), so it is gone; the sharp cutout is the bottle.
  */
 export default function DawnFinale() {
   return (
@@ -14,14 +16,6 @@ export default function DawnFinale() {
       data-dawn-band
       className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-bone px-6 py-24 text-center text-ink"
     >
-      <picture className="pointer-events-none absolute inset-0">
-        <source media="(max-aspect-ratio: 1/1)" srcSet="/posters/luve_potrait.webp" />
-        <img
-          src="/posters/luve_landscape.webp"
-          alt=""
-          className="h-full w-full object-cover opacity-25"
-        />
-      </picture>
       <div className="relative z-[1] flex flex-col items-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

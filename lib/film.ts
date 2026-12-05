@@ -273,3 +273,33 @@ export function formatClock(minutes: number): string {
 export function actIndexForProgress(progress: number): number {
   return Math.min(ACT_COUNT - 1, Math.floor(Math.max(0, Math.min(1, progress)) * ACT_COUNT));
 }
+
+/**
+ * Document scroll offset (px) of the CENTRE of act `target` inside the
+ * 600vh pin container — the one scroll position where the act's timecode
+ * reads its nominal time exactly (blueprint §1: centre of act i is at
+ * progress (i+0.5)/6). Keyboard / click / hash navigation MUST land here
+ * so clock, hash and scroll stay in sync (single source of truth = scroll).
+ */
+export function scrollYForAct(
+  target: number,
+  containerTop: number,
+  containerHeight: number,
+  viewportHeight: number,
+): number {
+  const t = Math.max(0, Math.min(ACT_COUNT - 1, target));
+  const distance = containerHeight - viewportHeight;
+  return containerTop + ((t + 0.5) / ACT_COUNT) * distance;
+}
+
+/** Inverse of scrollYForAct: pin progress (0..1) of a document scroll offset. */
+export function progressForScrollY(
+  scrollY: number,
+  containerTop: number,
+  containerHeight: number,
+  viewportHeight: number,
+): number {
+  const distance = containerHeight - viewportHeight;
+  if (distance <= 0) return 0;
+  return Math.max(0, Math.min(1, (scrollY - containerTop) / distance));
+}

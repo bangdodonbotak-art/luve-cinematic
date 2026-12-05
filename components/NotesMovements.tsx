@@ -42,7 +42,10 @@ export default function NotesMovements() {
             </>
           )}
           <div className={`relative z-[1] max-w-[560px] ${i === 1 ? "mx-auto" : ""}`}>
-            <p className="font-display text-[clamp(64px,10vw,120px)] leading-none font-light text-bone/15" aria-hidden="true">
+            {/* M4: the giant movement numerals were bone/15 — near-invisible,
+                worst on HEART over its full-bleed frame. bone/40 keeps them
+                decorative but actually readable. */}
+            <p className="font-display text-[clamp(64px,10vw,120px)] leading-none font-light text-bone/40" aria-hidden="true">
               {m.number}
             </p>
             <p className="mt-2 text-[11px] uppercase tracking-[0.32em] text-ember">

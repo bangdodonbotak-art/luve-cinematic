@@ -2,8 +2,8 @@
 
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import gsap from "gsap";
-import { ACTS, GRADE_ALPHA_WASH, GRADE_RING_ALPHA } from "@/lib/film";
-import { updateGrade } from "@/lib/grade-transition";
+import { ACTS, GRADE_RING_ALPHA } from "@/lib/film";
+import { updateGrade, washColor } from "@/lib/grade-transition";
 
 export interface TimeFrontHandle {
   /** Run the front transition. Resolves when the front finishes. */
@@ -92,6 +92,11 @@ const TimeFront = forwardRef<TimeFrontHandle, TimeFrontProps>(function TimeFront
 
   const to = ACTS[toAct].grade;
   const from = ACTS[fromAct].grade;
+  // The new grade layer is a WASH (20% over the footage), exactly like the
+  // old layer — the interpolated colour goes through washColor, otherwise
+  // the layer is opaque and hides every frame behind it (audit C2).
+  const gradeBg = `color-mix(in oklch, var(--grade-from-bg, ${from.bg}), var(--grade-to-bg, ${to.bg}) calc(var(--time-grade, 1) * 100%))`;
+  const gradeGlow = `color-mix(in oklch, var(--grade-from-glow, ${from.glow}), var(--grade-to-glow, ${to.glow}) calc(var(--time-grade, 1) * 100%))`;
 
   return (
     <>
@@ -103,8 +108,8 @@ const TimeFront = forwardRef<TimeFrontHandle, TimeFrontProps>(function TimeFront
         className="pointer-events-none absolute inset-0 z-[2]"
         style={{
           clipPath: "circle(0% at 50% 50%)",
-          backgroundColor: `color-mix(in oklch, var(--grade-from-bg, ${from.bg}), var(--grade-to-bg, ${to.bg}) calc(var(--time-grade, 1) * 100%))`,
-          backgroundImage: `radial-gradient(ellipse at 50% 50%, color-mix(in oklch, var(--grade-from-glow, ${from.glow}), var(--grade-to-glow, ${to.glow}) calc(var(--time-grade, 1) * 100%)) 0%, transparent 70%)`,
+          backgroundColor: washColor(gradeBg),
+          backgroundImage: `radial-gradient(ellipse at 50% 50%, ${washColor(gradeGlow)} 0%, transparent 70%)`,
           opacity: colorMixOk ? 1 : 0,
         }}
         aria-hidden="true"
@@ -126,7 +131,6 @@ const TimeFront = forwardRef<TimeFrontHandle, TimeFrontProps>(function TimeFront
           aria-hidden="true"
         />
       )}
-      <span className="hidden">{GRADE_ALPHA_WASH}</span>
     </>
   );
 });

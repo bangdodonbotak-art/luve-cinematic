@@ -50,10 +50,14 @@ export default function ActIndex({
   }, [act]);
 
   return (
+    // Top-anchored below the HUD (top-[120px]), NOT vertically centred:
+    // a centred rail collides with the bottom-anchored scene slate and,
+    // in Act 5, with the centred headline + CTA (audit H2). Rows are
+    // tightened so the rail ends well above the slate on short viewports.
     <nav
       aria-label="Acts"
       data-act-index
-      className="absolute top-1/2 left-5 z-[6] hidden -translate-y-1/2 flex-col gap-1 md:flex"
+      className="absolute top-[120px] left-5 z-[6] hidden flex-col gap-0.5 md:flex"
     >
       {ACTS.map((a, i) => (
         <button
@@ -62,7 +66,7 @@ export default function ActIndex({
           onClick={() => onJump(i)}
           aria-current={act === i ? "step" : undefined}
           aria-label={`${a.time} — ${a.title}`}
-          className="relative flex min-h-[36px] items-center py-1 pl-4 text-left text-[11px] uppercase tracking-[0.24em] transition-colors"
+          className="relative flex min-h-[32px] items-center py-0.5 pl-4 text-left text-[11px] uppercase tracking-[0.24em] transition-colors"
           data-no-linger
         >
           {act === i && (
@@ -89,7 +93,7 @@ export default function ActIndex({
         type="button"
         onClick={onNotes}
         aria-label="Go to the Notes section"
-        className={`relative flex min-h-[36px] items-center py-1 pl-4 text-left text-[11px] uppercase tracking-[0.24em] transition-colors ${
+        className={`relative flex min-h-[32px] items-center py-0.5 pl-4 text-left text-[11px] uppercase tracking-[0.24em] transition-colors ${
           filmReleased ? "text-ember" : "text-bone/50"
         }`}
         data-no-linger

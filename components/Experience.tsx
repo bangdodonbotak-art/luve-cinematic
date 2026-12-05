@@ -21,6 +21,8 @@ import {
   WA_PHONE_DISPLAY,
   actIndexForProgress,
   formatTimecode,
+  progressForScrollY,
+  scrollYForAct,
 } from "@/lib/film";
 import { HERO_LINE } from "@/lib/site-data";
 import {
@@ -96,6 +98,12 @@ export default function Experience() {
 
   const [entered, setEntered] = useState(false);
   const [act, setAct] = useState(0);
+  // Text act: the act whose copy is shown. It switches at transition
+  // START (so the 1.5s text crossfade runs inside the front+curtain lock
+  // and is settled when the lock ends — audit H5), while `act` (index,
+  // timeline, particles, HUD scene) only switches at transition END.
+  const [textAct, setTextAct] = useState(0);
+  const [urlKill, setUrlKill] = useState(false);
   const [gradeActs, setGradeActs] = useState({ from: 0, to: 0 });
   const [filmReleased, setFilmReleased] = useState(false);
   const [lingering, setLingering] = useState(false);
@@ -132,6 +140,30 @@ export default function Experience() {
   const reducedRef = useRef(false);
   const pausedRef = useRef(false);
   const urlKillRef = useRef(false);
+  // Latest applyProgress, callable from finishTransition/snapToAct (which
+  // are defined before applyProgress and cannot list it as a dep without
+  // a useCallback cycle). Synced in an effect below, never during render.
+  const applyProgressRef = useRef<(p: number) => void>(() => {});
+
+  /** Document scroll offset of the centre of act `target` (nominal clock). */
+  const scrollYForActTarget = useCallback((target: number) => {
+    const container = scrollRef.current;
+    if (!container) return 0;
+    return scrollYForAct(target, container.offsetTop, container.offsetHeight, window.innerHeight);
+  }, []);
+
+  /** Pin progress (0..1) of the current document scroll offset. */
+  const progressFromScroll = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container) return 0;
+    return progressForScrollY(window.scrollY, container.offsetTop, container.offsetHeight, window.innerHeight);
+  }, []);
+
+  /** Re-derive clock/fill/cue/bottle from the current scroll position —
+   *  used after a transition or snap lands, when no scroll event fires. */
+  const refreshFilmFromScroll = useCallback(() => {
+    applyProgressRef.current(progressFromScroll());
+  }, [progressFromScroll]);
 
   const setPoolAct = useCallback((el: "A" | "B", v: number | null) => {
     if (el === "A") setPoolA(v);
@@ -182,6 +214,7 @@ export default function Experience() {
       completeTransition();
       actRef.current = target;
       setAct(target);
+      setTextAct(target);
       frozenTcRef.current = null;
       curtainRef.current?.reset();
       lenisRef.current?.start();
@@ -190,12 +223,17 @@ export default function Experience() {
       } catch {
         /* ignore */
       }
+      // The scroll already sits at the target act's centre (moved there
+      // when the transition started); no scroll event fires now, so
+      // re-derive the clock from scroll — it must read the nominal act
+      // time (C3/M1), not the frozen boundary value.
+      refreshFilmFromScroll();
       // Park the losing step in state; the kick effect below starts it
       // once this render commits (FSM is IDLE again by then).
       const pending = takePending();
       if (pending !== null && pending !== target) setPendingKick(pending);
     },
-    [setPoolAct],
+    [setPoolAct, refreshFilmFromScroll],
   );
 
   const startTransition = useCallback(
@@ -211,6 +249,15 @@ export default function Experience() {
       setPoolAct(idle, target);
       setGradeActs({ from, to: target });
       setGradeTransition(from, target);
+      // The act's copy switches NOW, at transition start — the 1.5s text
+      // crossfade runs inside the front+curtain lock (H5).
+      setTextAct(target);
+      // C3: scroll is the single source of truth, so a keyboard/click
+      // act change MUST move the scroll to the target act's centre —
+      // otherwise the scroll-driven clock never updates and the next
+      // wheel jumps from the old position. Scroll BEFORE Lenis stops.
+      lenisRef.current?.scrollTo(scrollYForActTarget(target), { immediate: true });
+      if (!lenisRef.current) window.scrollTo(0, scrollYForActTarget(target));
       // Freeze progress + timecode at the segment boundary during the lock.
       const boundary = target > from ? (from + 1) / ACT_COUNT : from / ACT_COUNT;
       frozenTcRef.current = formatTimecode(boundary, actIndexForProgress(boundary));
@@ -230,7 +277,7 @@ export default function Experience() {
         },
       });
     },
-    [finishTransition, setPoolAct],
+    [finishTransition, setPoolAct, scrollYForActTarget],
   );
 
   /* requestAct — stable useCallback (not a ref): startTransition is
@@ -295,13 +342,27 @@ export default function Experience() {
       const local = clamp01(progress * ACT_COUNT - idx); // 0..1 within act
       const rhythm = local < 0.5 ? lerp(-1, 0, local * 2) : lerp(0, 1, (local - 0.5) * 2);
       const mob = mobileRef.current;
-      const scale = lerp(A.scale, B.scale, t) * (mob ? 0.6 : 1) * (1 + 0.04 * rhythm);
-      const x = lerp(A.x, B.x, t) * (mob ? 0.45 : 1) + 1 * rhythm;
-      const y = lerp(A.y, B.y, t) + 0.5 * rhythm;
-      const rot = lerp(A.rot, B.rot, t);
-      b.style.transform = `translate(${x.toFixed(2)}vw, ${y.toFixed(2)}vh) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      if (mob) {
+        // H4: on a 375px stage the keyframed bottle lands on top of the
+        // hero copy in every act. Dock it top-right (below the HUD, clear
+        // of the wordmark and of the bottom text block), keeping only the
+        // per-act rhythm as a small drift — same rendered size as before.
+        const dockScale = 0.35 * (1 + 0.04 * rhythm);
+        b.style.transform = `translate(${(42 + rhythm).toFixed(2)}vw, ${(-28 + 0.5 * rhythm).toFixed(2)}vh) rotate(0deg) scale(${dockScale.toFixed(3)})`;
+      } else {
+        const scale = lerp(A.scale, B.scale, t) * (1 + 0.04 * rhythm);
+        const x = lerp(A.x, B.x, t) + 1 * rhythm;
+        const y = lerp(A.y, B.y, t) + 0.5 * rhythm;
+        const rot = lerp(A.rot, B.rot, t);
+        b.style.transform = `translate(${x.toFixed(2)}vw, ${y.toFixed(2)}vh) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      }
     }
   }, [requestAct]);
+
+  /* Keep the latest applyProgress reachable from finishTransition. */
+  useEffect(() => {
+    applyProgressRef.current = applyProgress;
+  });
 
   /* ---------- mount: gate, matchMedia, ScrollTrigger ---------- */
   useEffect(() => {
@@ -309,6 +370,8 @@ export default function Experience() {
     reducedRef.current = mqReduce.matches;
     pausedRef.current = readPausedPreference() || mqReduce.matches;
     urlKillRef.current = readUrlKill(window.location.search);
+    // Deferred like colorMixOk above (state set from an effect, not render).
+    queueMicrotask(() => setUrlKill(urlKillRef.current));
     const mqAspect = window.matchMedia("(max-aspect-ratio: 1/1)");
     const applyAspect = () => {
       mobileRef.current = mqAspect.matches;
@@ -434,20 +497,19 @@ export default function Experience() {
         setGradeActs({ from: target, to: target });
         actRef.current = target;
         setAct(target);
+        setTextAct(target);
         setPoolAct("A", target);
         setPoolAct("B", null);
         activeElRef.current = "A";
-        const container = scrollRef.current;
-        if (container) {
-          const distance = container.offsetHeight - window.innerHeight;
-          const y = container.offsetTop + ((target + 0.5) / ACT_COUNT) * distance;
-          if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
-          else window.scrollTo(0, y);
-        }
+        const y = scrollYForActTarget(target);
+        if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
+        else window.scrollTo(0, y);
+        refreshFilmFromScroll();
       } else {
         initAct(0, { animate: false });
         snapGrade(0);
         lenisRef.current?.scrollTo(0, { immediate: true });
+        refreshFilmFromScroll();
       }
       lenisRef.current?.start();
       if (choice === "sound") {
@@ -459,7 +521,7 @@ export default function Experience() {
         setSoundOn(true);
       }
     },
-    [setPoolAct],
+    [setPoolAct, scrollYForActTarget, refreshFilmFromScroll],
   );
 
   /* mask reveal lerp loop while lingering (fine pointer only) */
@@ -517,21 +579,19 @@ export default function Experience() {
       setGradeActs({ from: target, to: target });
       actRef.current = target;
       setAct(target);
+      setTextAct(target);
       setPoolAct("A", target);
       setPoolAct("B", null);
       activeElRef.current = "A";
       frozenTcRef.current = null;
       lenisRef.current?.start();
-      const container = scrollRef.current;
-      if (container) {
-        const distance = container.offsetHeight - window.innerHeight;
-        const y = container.offsetTop + ((target + 0.5) / ACT_COUNT) * distance;
-        if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
-        else window.scrollTo(0, y);
-      }
+      const y = scrollYForActTarget(target);
+      if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
+      else window.scrollTo(0, y);
+      refreshFilmFromScroll();
       announcer.announce(actAnnouncement(target, ACT_COUNT));
     },
-    [setPoolAct],
+    [setPoolAct, scrollYForActTarget, refreshFilmFromScroll],
   );
 
   /* ---------- hash routing ---------- */
@@ -694,7 +754,9 @@ export default function Experience() {
 
   return (
     <div ref={rootRef} className="film-root" data-anim-root>
-      <PadelCursor />
+      {/* M5: ?anim=0 kills the padel cursor and the particles outright —
+          they are not mounted at all, not merely frozen in place. */}
+      {!urlKill && <PadelCursor />}
       <div ref={scrollRef} className="relative" style={{ height: "600vh" }}>
         <div
           ref={stageRef}
@@ -817,9 +879,11 @@ export default function Experience() {
           </div>
 
           {/* particles */}
-          <div className="pointer-events-none absolute inset-0 z-[3]">
-            <Particles mode={ACTS[act].particles} speedRef={speedRef} active={entered && !lingering} />
-          </div>
+          {!urlKill && (
+            <div className="pointer-events-none absolute inset-0 z-[3]">
+              <Particles mode={ACTS[act].particles} speedRef={speedRef} active={entered && !lingering} />
+            </div>
+          )}
 
           {/* act texts */}
           <div className="pointer-events-none absolute inset-0 z-[4]">
@@ -831,14 +895,14 @@ export default function Experience() {
                   i === 0
                     ? "items-center justify-center text-center"
                     : i === 5
-                      ? "items-center justify-center text-center md:items-start md:text-left md:pl-[6vw]"
+                      ? "items-center justify-center text-center md:items-start md:text-left md:pl-[300px]"
                       : "justify-end"
-                } ${act === i ? "active" : ""}`}
-                aria-hidden={act !== i}
+                } ${textAct === i ? "active" : ""}`}
+                aria-hidden={textAct !== i}
               >
                 {i === 0 ? (
                   <>
-                    <h1 className="font-display text-[clamp(96px,17vw,238px)] leading-[0.86] font-light tracking-[0.14em] text-bone [text-indent:0.14em] [text-shadow:0_2px_60px_rgba(0,0,0,0.55)]">
+                    <h1 className="font-display text-[clamp(72px,19vw,238px)] leading-[0.86] font-light tracking-[0.14em] whitespace-nowrap text-bone [text-indent:0.14em] [text-shadow:0_2px_60px_rgba(0,0,0,0.55)]">
                       {chars("LUVE", "hero")}
                     </h1>
                     <p className="mt-6 max-w-[820px] font-display text-[clamp(21px,2.6vw,34px)] leading-[1.25] font-light italic text-bone [text-shadow:0_2px_24px_rgba(0,0,0,0.9),0_0_60px_rgba(0,0,0,0.7)]">
@@ -861,7 +925,7 @@ export default function Experience() {
                       aria-hidden="true"
                     />
                     <div className="relative z-[1]">
-                      <h2 className="font-display text-[clamp(44px,8vw,110px)] leading-[0.95] font-light italic text-bone [text-shadow:0_2px_24px_rgba(0,0,0,0.9),0_0_80px_rgba(0,0,0,0.7)]">
+                      <h2 className="max-w-[640px] font-display text-[clamp(44px,8vw,110px)] leading-[0.95] font-light italic text-bone [text-shadow:0_2px_24px_rgba(0,0,0,0.9),0_0_80px_rgba(0,0,0,0.7)]">
                         Take it with you.
                       </h2>
                       <p className="mt-5 max-w-[560px] font-display text-[clamp(18px,2vw,24px)] leading-snug font-light italic text-bone/90 [text-shadow:0_2px_20px_rgba(0,0,0,0.9)]">
@@ -922,7 +986,7 @@ export default function Experience() {
             </div>
           )}
           {act === 0 && entered && !hasLingered && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-24 z-[6] text-center md:bottom-28">
+            <div className="pointer-events-none absolute right-24 bottom-24 left-5 z-[6] text-center md:right-0 md:bottom-28 md:left-0">
               <span className="text-[10px] uppercase tracking-[0.34em] text-bone/55">
                 Hold anywhere to linger
               </span>
@@ -958,8 +1022,8 @@ export default function Experience() {
           <div className="absolute inset-x-0 top-0 z-[5] h-14 bg-ink md:h-14" aria-hidden="true" />
           <div className="absolute inset-x-0 bottom-0 z-[5] h-16 bg-ink md:h-16" aria-hidden="true" />
 
-          {/* HUD */}
-          <div className="absolute inset-x-0 top-0 z-[6] flex h-14 items-center justify-between px-5 pt-14 text-[11px] uppercase tracking-[0.32em] text-bone/70 md:px-7">
+          {/* HUD — sits BELOW the fixed 56px header (top-14), never under it. */}
+          <div className="absolute inset-x-0 top-14 z-[6] flex h-14 items-center justify-between px-5 text-[11px] uppercase tracking-[0.32em] text-bone/70 md:px-7">
             <span className="max-md:hidden">
               Scene {ACTS[act].scene} — {sceneName(act)}
             </span>
@@ -980,10 +1044,10 @@ export default function Experience() {
             </span>
           </div>
 
-          {/* scroll cue */}
+          {/* scroll cue — left on mobile so the HOLD button never covers it */}
           <div
             ref={cueRef}
-            className="absolute right-5 bottom-20 z-[6] text-[10px] uppercase tracking-[0.34em] text-bone/70 transition-opacity duration-500 md:right-7 md:bottom-24"
+            className="absolute right-5 bottom-20 z-[6] text-[10px] uppercase tracking-[0.34em] text-bone/70 transition-opacity duration-500 max-md:right-auto max-md:left-5 md:right-7 md:bottom-24"
             aria-hidden="true"
           >
             Scroll <span className="text-ember">↓</span> · 00:00
