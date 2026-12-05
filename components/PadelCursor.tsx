@@ -21,7 +21,8 @@ export default function PadelCursor() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     if (!fine || reduce) return;
-    setEnabled(true);
+    // Post-mount enablement — deferred so the effect only subscribes.
+    queueMicrotask(() => setEnabled(true));
     document.documentElement.classList.add("padel-cursor");
     return () => {
       document.documentElement.classList.remove("padel-cursor");

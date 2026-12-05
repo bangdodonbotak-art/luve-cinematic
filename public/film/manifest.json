@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "act": 0,
+      "id": "spray",
+      "slug": "00-00-spray",
+      "time": "00:00",
+      "file": "/film/luve_video_03.mp4",
+      "poster": "/posters/luve_video_03.jpg",
+      "sha384": "sha384-N7NYqRasPWcReQAWMaVQvWA2Bc3YFV1Nw3F5ewk2FiklbXLDUddx90e1ctuigiMS",
+      "duration": 10.005,
+      "width": 360,
+      "height": 640,
+      "codec": "h264"
+    },
+    {
+      "act": 1,
+      "id": "fruity",
+      "slug": "00-15-fruity",
+      "time": "00:15",
+      "file": "/film/luve_video_landscape_002.mp4",
+      "poster": "/posters/luve_video_landscape_002.jpg",
+      "sha384": "sha384-AmKodhSYOegKUh3zyE1AAgDzJUE+ttEmkcb1rX/cvUaVvG432MufUMtwR6GHhT/o",
+      "duration": 10.005,
+      "width": 640,
+      "height": 360,
+      "codec": "h264"
+    },
+    {
+      "act": 2,
+      "id": "floral",
+      "slug": "01-00-floral",
+      "time": "01:00",
+      "file": "/film/luve_video_landscape_004.mp4",
+      "poster": "/posters/luve_video_landscape_004.jpg",
+      "sha384": "sha384-AmZBy89eSa7Lrh2eQBOKzieg0XWhwX6Au3YZz8bQzU7hHkPPubtiKSSH0nyM2DXL",
+      "duration": 8,
+      "width": 640,
+      "height": 360,
+      "codec": "h264"
+    },
+    {
+      "act": 3,
+      "id": "woody",
+      "slug": "04-00-woody",
+      "time": "04:00",
+      "file": "/film/luve_video_02.mp4",
+      "poster": "/posters/luve_video_02.jpg",
+      "sha384": "sha384-kNxa6aK4qYztZjQ6bzO01kZ9YHxPZ5cuK6WO2VkbLvzMNP/CTsNq5aGvkyH54FFV",
+      "duration": 10.005,
+      "width": 360,
+      "height": 640,
+      "codec": "h264"
+    },
+    {
+      "act": 4,
+      "id": "amber-musk",
+      "slug": "08-00-amber-musk",
+      "time": "08:00",
+      "file": "/film/luve_video_landscape_001.mp4",
+      "poster": "/posters/luve_video_landscape_001.jpg",
+      "sha384": "sha384-E0j+rMd3d1jm6s9xs11vzlawksllzAXPsWF2YnWsJediTWsHqSI0y5DOr1OTKAOd",
+      "duration": 10.005,
+      "width": 640,
+      "height": 360,
+      "codec": "h264"
+    },
+    {
+      "act": 5,
+      "id": "bottle",
+      "slug": "08-00-the-bottle",
+      "time": "08:00+",
+      "file": "/film/luve_video_landscape.mp4",
+      "poster": "/posters/luve_video_landscape.jpg",
+      "sha384": "sha384-isDXRC79PUoQo5UhuYZEUDa3v1/XYtUdVNknhTfwNHKF1m36qgoZWDnrX5z4DsCh",
+      "duration": 10.005,
+      "width": 640,
+      "height": 360,
+      "codec": "h264"
+    },
+    {
+      "act": 5,
+      "id": "bottle",
+      "slug": "08-00-the-bottle",
+      "time": "08:00+",
+      "file": "/film/luve_video_landscape.mp4",
+      "poster": "/posters/luve_video_landscape.jpg",
+      "sha384": "sha384-isDXRC79PUoQo5UhuYZEUDa3v1/XYtUdVNknhTfwNHKF1m36qgoZWDnrX5z4DsCh",
+      "duration": 10.005,
+      "width": 640,
+      "height": 360,
+      "codec": "h264",
+      "act-variant": "loader"
+    }
+  ]
+}

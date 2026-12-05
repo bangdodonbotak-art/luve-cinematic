@@ -2,11 +2,24 @@
 
 @theme {
   --color-ink: #0a0a0b;
+  --color-ink-2: #141416;
   --color-bone: #ede8e0;
   --color-ember: #e8a020;
   --color-signal: #7fb2e5;
+  --color-hairline: #262626;
+  --color-body: #c9c2b8;
+  --color-muted-ink: #8a8a8e;
+  --color-muted-bone: #a49e94;
+  --focus-ring: #e8a020;
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --mask-r: 120px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --mask-r: 72px;
+  }
 }
 
 html {
@@ -29,7 +42,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ember);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -77,19 +90,35 @@ html.padel-cursor * {
   }
 }
 
-/* Act text blocks: crossfade + rise on act change */
+/* Act text blocks: crossfade + rise on act change (1.5s settle) */
 .act-text {
   opacity: 0;
   transform: translateY(26px);
   transition:
-    opacity 0.7s ease,
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 1.5s ease,
+    transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
+}
+.act-text .act-headline {
+  font-size: clamp(2.6rem, 6vw, 4.5rem);
+  line-height: 1.05;
 }
 .act-text.active {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+/* Grade layers (old/new) — colour is driven by --time-grade */
+.grade-layer-old,
+.grade-layer-new,
+[data-time-front] {
+  will-change: clip-path, opacity, background-color;
+}
+
+/* Static grade wash (reduced motion) */
+.grade-static {
+  background-color: color-mix(in oklch, var(--grade-bg, #0a0a0b) 100%, transparent);
 }
 
 /* Linger hint pulse */

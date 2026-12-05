@@ -1,0 +1,1 @@
+{"minLaplacianVariance":120,"note":"Sharpness gate for bottle-detail extraction (scripts/extract-bottle-detail.mjs). Variance of the Laplacian on a 256px greyscale copy; the 1536×1024 master scores well above this. Lower the value only with a visual check of the output."}

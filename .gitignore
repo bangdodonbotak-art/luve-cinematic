@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.build-id
+.csp-verify/
+lib/csp-hashes.ts
+lib/csp-hashes.json
+test-results/

@@ -2,6 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import type { ParticleMode } from "@/lib/film";
+import { subscribeGrade } from "@/lib/grade-transition";
+
+/** Module-level grade setter for the particle canvas (blueprint §6.2).
+ *  Registered via subscribeGrade on mount; never reads gradeState directly. */
+let gradeValue = 1;
+export function setGrade(v: number): void {
+  gradeValue = Math.max(0, Math.min(1, v));
+}
 
 interface Props {
   mode: ParticleMode;
@@ -23,9 +31,14 @@ interface P {
 export default function Particles({ mode, speedRef, active }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const modeRef = useRef(mode);
-  modeRef.current = mode;
   const activeRef = useRef(active);
-  activeRef.current = active;
+  // Latest-value refs sync in an effect, never during render.
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,6 +60,16 @@ export default function Particles({ mode, speedRef, active }: Props) {
     };
     resize();
     window.addEventListener("resize", resize);
+    const unsubGrade = subscribeGrade(setGrade);
+    // Pause the loop offscreen; honour the anim gate via `active`.
+    const visibleRef = { current: true };
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visibleRef.current = entry.isIntersecting;
+      },
+      { threshold: 0 },
+    );
+    io.observe(canvas);
 
     const N = window.innerWidth < 768 ? 55 : 110;
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -66,7 +89,7 @@ export default function Particles({ mode, speedRef, active }: Props) {
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      if (!activeRef.current || document.hidden) return;
+      if (!activeRef.current || document.hidden || !visibleRef.current) return;
       const target = speedRef.current ?? 1;
       speed += (target - speed) * 0.045;
       t += 0.016 * Math.max(speed, 0.05);
@@ -134,7 +157,9 @@ export default function Particles({ mode, speedRef, active }: Props) {
         if (p.x < -12) p.x = w + 10;
         if (p.x > w + 12) p.x = -10;
 
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.a * tw));
+        // Grade tints particle colour slightly (0 = night, 1 = dawn).
+        const g = gradeValue;
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.a * tw * (0.75 + 0.25 * g)));
         ctx.fillStyle = `rgb(${color})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
@@ -147,6 +172,8 @@ export default function Particles({ mode, speedRef, active }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      unsubGrade();
+      io.disconnect();
     };
   }, [speedRef]);
 
