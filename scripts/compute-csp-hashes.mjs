@@ -34,8 +34,48 @@ for (const file of walk(appDir)) {
   }
 }
 
+function debugListing() {
+  // 6 Des 2026: on Vercel this scan finds 0 .html files even after two full
+  // `next build` passes — log what is actually on disk so the next Vercel
+  // build log shows where the prerendered HTML went.
+  const lines = [];
+  try {
+    lines.push(`.next/server/app entries: ${readdirSync(appDir).slice(0, 20).join(", ") || "(empty)"}`);
+  } catch (e) {
+    lines.push(`.next/server/app unreadable: ${e.code ?? e.message}`);
+  }
+  let htmlCount = 0;
+  const seen = [];
+  (function scan(dir, depth) {
+    if (depth > 4 || htmlCount > 200) return;
+    let names;
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const n of names) {
+      const p = join(dir, n);
+      let st;
+      try {
+        st = statSync(p);
+      } catch {
+        continue;
+      }
+      if (st.isDirectory()) scan(p, depth + 1);
+      else if (p.endsWith(".html")) {
+        htmlCount++;
+        if (seen.length < 10) seen.push(p.replace(`${root}/`, ""));
+      }
+    }
+  })(join(root, ".next"), 0);
+  lines.push(`*.html under .next: ${htmlCount} (first: ${seen.join(", ") || "none"})`);
+  console.log(`[compute-csp-hashes] DEBUG — ${lines.join(" | ")}`);
+}
+
 const total = scriptHashes.size + styleHashes.size;
 if (total === 0) {
+  debugListing();
   // 6 Des 2026 (c971d68): on Vercel pass 1 prerenders 7 static pages but
   // this scan finds 0 .html under .next/server/app, so recomputing would
   // clobber the good committed hashes with empty lists and ship a hash-less

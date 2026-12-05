@@ -18,10 +18,13 @@ const nextConfig: NextConfig = {
     },
   },
   generateBuildId: async () => {
-    // Env wins (Vercel sets VERCEL_GIT_COMMIT_SHA; set-build-id.mjs also
-    // exports LUVE_BUILD_ID for its own process). Otherwise read the
-    // .build-id file written by scripts/set-build-id.mjs — a child process
-    // cannot export env vars to its sibling `next build` invocation.
+    // 6 Des 2026: CONSTANT build id (see scripts/set-build-id.mjs). The id
+    // is embedded inside the inline flight script, so a per-commit id
+    // invalidates the committed CSP hashes on every deploy; a constant id
+    // (+ pinned Node 24) keeps the local build byte-identical to Vercel's.
+    // Env wins when set; otherwise read the .build-id file written by
+    // scripts/set-build-id.mjs — a child process cannot export env vars to
+    // its sibling `next build` invocation.
     const fromEnv = process.env.LUVE_BUILD_ID?.trim();
     if (fromEnv) return fromEnv;
     try {

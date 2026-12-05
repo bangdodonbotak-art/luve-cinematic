@@ -26,6 +26,13 @@ if (files.length === 0) {
   // .next/server/app, so there is nothing to verify. Trust the committed
   // lib/csp-hashes.json (compute-csp-hashes.mjs keeps it in that case) and
   // say so loudly instead of passing vacuously.
+  try {
+    console.log(
+      `[verify-csp-hashes] DEBUG — .next/server/app entries: ${readdirSync(appDir).slice(0, 20).join(", ") || "(empty)"}`,
+    );
+  } catch (e) {
+    console.log(`[verify-csp-hashes] DEBUG — .next/server/app unreadable: ${e.code ?? e.message}`);
+  }
   console.log(
     "[verify-csp-hashes] WARNING — no built HTML found under .next/server/app; cannot verify inline blocks, trusting committed lib/csp-hashes.json",
   );
