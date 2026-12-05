@@ -40,7 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .build-id
-.csp-verify/
-lib/csp-hashes.ts
-lib/csp-hashes.json
+# CSP hashes are TRACKED on purpose (fix 6 Des 2026): Vercel fresh-clones
+# with no lib/csp-hashes.ts, so ensure-csp-hashes wrote an empty
+# placeholder and the live site shipped script-src 'self' with no hashes
+# — inline Next.js scripts blocked, hydration dead, loader stuck at 0%.
+# Committed hashes make pass 1 already correct; verify-csp-hashes still
+# fails the build loudly if the built output ever disagrees.
 test-results/
