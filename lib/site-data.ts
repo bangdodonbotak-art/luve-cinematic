@@ -69,7 +69,7 @@ export const NOTES_MOVEMENTS: NotesMovement[] = [
     number: "02",
     name: "HEART",
     frame: "/frames/heart-004.webp",
-    frameAlt: "Jasmine bloom — the Floral act",
+    frameAlt: "Lime slice close-up with water drops — the Floral act",
     prose:
       "The heart reveals itself slowly — jasmine, rose, orange blossom, ylang-ylang, fig leaf. Then it blooms.",
     chips: ["Heart", "Full", "01:00"],
