@@ -190,7 +190,7 @@ export default function HourFinder() {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="relative overflow-hidden bg-[#0e0c0a] p-6 md:p-8">
+          <div className="relative p-6 md:p-8">
             <div
               className="pointer-events-none absolute inset-0 transition-opacity duration-700"
               style={{
@@ -222,7 +222,11 @@ export default function HourFinder() {
                 className="relative aspect-[4/5] w-full object-cover"
               />
             )}
-            <p className="eyebrow relative mt-5 text-[#f3eee3]/80">
+            <p
+              className={`eyebrow relative mt-5 ${
+                dark ? "text-[#f3eee3]/80" : "text-[#14110d]/70"
+              }`}
+            >
               Eau de Parfum — 50 ml
             </p>
           </div>
