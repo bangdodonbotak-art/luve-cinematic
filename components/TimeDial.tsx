@@ -35,8 +35,8 @@ export default function TimeDial({
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
-      <span className="relative block h-16 w-16 rounded-full border border-[#191410]/15 bg-[#f3eee3]/90 shadow-[0_8px_30px_rgba(25,20,16,0.18)] backdrop-blur">
-        <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+      <span className="relative block h-14 w-14 rounded-full border border-[#191410]/15 bg-[#f3eee3]/90 shadow-[0_8px_30px_rgba(25,20,16,0.18)] backdrop-blur">
+        <svg viewBox="0 0 64 64" className="h-14 w-14 -rotate-90">
           <circle
             cx="32"
             cy="32"
@@ -58,7 +58,7 @@ export default function TimeDial({
           />
         </svg>
         <span className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-display text-[15px] leading-none text-[#191410]">
+          <span className="font-display text-[13px] leading-none text-[#191410]">
             {hh}:{mm}
           </span>
           <span className="mt-0.5 text-[8px] font-medium uppercase tracking-[0.22em] text-[#8a7d6b]">

@@ -19,7 +19,6 @@ const MARQUEE =
 export default function Page() {
   const [progress, setProgress] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [headerDark, setHeaderDark] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const lenisRef = useRef<Lenis | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -43,18 +42,18 @@ export default function Page() {
         // Hero intro
         gsap.from("[data-hero-line]", {
           yPercent: 110,
-          duration: 1.1,
+          duration: 0.9,
           ease: "power4.out",
-          stagger: 0.12,
-          delay: 0.15,
+          stagger: 0.08,
+          delay: 0,
         });
         gsap.from("[data-hero-fade]", {
           opacity: 0,
           y: 16,
-          duration: 0.9,
+          duration: 0.8,
           ease: "power3.out",
           stagger: 0.08,
-          delay: 0.7,
+          delay: 0.45,
         });
         // Generic reveals
         gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
@@ -84,21 +83,6 @@ export default function Page() {
           );
         });
       }
-
-      // Header theme: dark text on light sections, light text on dark ones.
-      // (mix-blend-difference does NOT work here — the fixed header is its
-      // own stacking context, so children have nothing to blend against.)
-      gsap.utils.toArray<HTMLElement>("[data-header-theme]").forEach((el) => {
-        ScrollTrigger.create({
-          trigger: el,
-          start: "top 64px",
-          end: "bottom 64px",
-          onToggle: (self) => {
-            if (self.isActive)
-              setHeaderDark(el.dataset.headerTheme === "dark");
-          },
-        });
-      });
 
       // Dial progress across the chapters block
       ScrollTrigger.create({
@@ -158,19 +142,15 @@ export default function Page() {
       </a>
 
       {/* Nav */}
-      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-4 md:px-12">
+      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b border-[#191410]/10 bg-[#f3eee3]/90 px-5 py-4 backdrop-blur-md md:px-12">
         <a
           href="#top"
-          className={`font-display text-[26px] leading-none tracking-[0.08em] transition-colors duration-300 ${
-            headerDark ? "text-[#f3eee3]" : "text-[#191410]"
-          }`}
+          className="font-display text-[26px] leading-none tracking-[0.08em] text-[#191410]"
         >
           LUVE
         </a>
         <nav
-          className={`hidden items-center gap-7 transition-colors duration-300 md:flex ${
-            headerDark ? "text-[#f3eee3]" : "text-[#191410]"
-          }`}
+          className="hidden items-center gap-7 text-[#191410] md:flex"
           aria-label="Sections"
         >
           {[
@@ -231,11 +211,12 @@ export default function Page() {
               className="absolute right-[-6%] top-[6%] h-[74%] w-auto rotate-2 object-cover opacity-90 md:right-[4%] md:h-[82%]"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#f3eee3] via-[#f3eee3]/80 to-transparent md:via-[#f3eee3]/25" />
+            <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#f3eee3] via-[#f3eee3]/55 to-transparent" />
           </div>
 
           <div className="relative">
             <p data-hero-fade className="eyebrow text-[#8a7d6b]">
-              LUVE Eau de Parfum — 50 ml · A sample, not a store
+              LUVE Eau de Parfum — 50 ml
             </p>
             <h1 className="display mt-5 max-w-6xl text-[15.5vw] text-[#191410] md:text-[9.2vw]">
               <span className="block overflow-hidden">
