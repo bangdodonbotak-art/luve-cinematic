@@ -206,7 +206,7 @@ export default function HourFinder() {
                   alt="LUVE Eau de Parfum — the bottle"
                   loading="lazy"
                   decoding="async"
-                  className="relative aspect-[4/5] w-full object-cover mix-blend-screen"
+                  className="bottle-feather relative aspect-[4/5] w-full object-cover mix-blend-screen"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -219,7 +219,7 @@ export default function HourFinder() {
                 alt="LUVE Eau de Parfum — the bottle"
                 loading="lazy"
                 decoding="async"
-                className="relative aspect-[4/5] w-full object-cover mix-blend-screen"
+                className="bottle-feather relative aspect-[4/5] w-full object-cover mix-blend-screen"
               />
             )}
             <p className="eyebrow relative mt-5 text-[#f3eee3]/80">
