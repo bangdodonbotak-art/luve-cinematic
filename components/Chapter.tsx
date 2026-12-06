@@ -53,7 +53,7 @@ export default function Chapter({
           setPlaying(false);
         }
       },
-      { rootMargin: "200px 0px" },
+      { rootMargin: "600px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -87,7 +87,7 @@ export default function Chapter({
   }, [allowed]);
 
   const dark = chapter.dark;
-  const eyebrowCls = dark ? "text-[#f3eee3]/70" : "text-[#6b5f4f]";
+  const eyebrowCls = dark ? "text-[#f3eee3]/85" : "text-[#6b5f4f]";
   const bodyCls = dark ? "text-[#f3eee3]/85" : "text-[#3f362c]";
   const titleCls = dark ? "text-[#c98a1b]" : "text-[#9a7414]";
   const headingCls = dark ? "text-[#f3eee3]" : "text-[#14110d]";
@@ -127,9 +127,7 @@ export default function Chapter({
 
   const text = (
     <>
-      <p className={`eyebrow ${eyebrowCls}`}>
-        {chapter.kicker} — {chapter.time}
-      </p>
+      <p className={`eyebrow ${eyebrowCls}`}>{chapter.kicker}</p>
       <h2 className={`display mt-5 max-w-xl text-[11vw] md:text-[4.6vw] ${headingCls}`}>
         {chapter.line}
       </h2>
@@ -198,9 +196,7 @@ export default function Chapter({
           }`}
         >
           <Reveal>
-            <p className={`eyebrow ${eyebrowCls}`}>
-              {chapter.kicker} — {chapter.time}
-            </p>
+            <p className={`eyebrow ${eyebrowCls}`}>{chapter.kicker}</p>
             <h2 className={`display mt-4 max-w-5xl text-[13vw] md:text-[7.5vw] ${headingCls}`}>
               {chapter.line}
             </h2>
@@ -233,9 +229,7 @@ export default function Chapter({
     >
       <div className="mx-auto max-w-6xl text-center">
         <Reveal>
-          <p className={`eyebrow ${eyebrowCls}`}>
-            {chapter.kicker} — {chapter.time}
-          </p>
+          <p className={`eyebrow ${eyebrowCls}`}>{chapter.kicker}</p>
           <h2 className={`display mx-auto mt-5 max-w-4xl text-[12vw] md:text-[6vw] ${headingCls}`}>
             {chapter.line}
           </h2>

@@ -31,14 +31,23 @@ export default function LightDial({
         setProgress(Math.min(1, Math.max(0, (y - top) / Math.max(1, span))));
       }
 
-      // Next chapter = first chapter whose top is still below the viewport.
-      let found: { id: string; time: string } | null = null;
-      for (const c of CHAPTERS) {
+      // Current chapter = last chapter whose top is at or above the middle
+      // of the viewport. Next = the chapter after it; null at the last
+      // chapter (dial becomes "Back to the start"). At the hero (before
+      // any chapter) the next chapter is the first one.
+      let currentIdx = -1;
+      CHAPTERS.forEach((c, i) => {
         const el = document.getElementById(c.id);
-        if (el && el.offsetTop > y + 120) {
-          found = { id: c.id, time: c.time };
-          break;
-        }
+        if (el && el.offsetTop <= y + vh * 0.5) currentIdx = i;
+      });
+      let found: { id: string; time: string } | null = null;
+      if (currentIdx === -1) {
+        found = { id: CHAPTERS[0].id, time: CHAPTERS[0].time };
+      } else if (currentIdx < CHAPTERS.length - 1) {
+        found = {
+          id: CHAPTERS[currentIdx + 1].id,
+          time: CHAPTERS[currentIdx + 1].time,
+        };
       }
       setNext(found);
 
