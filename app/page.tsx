@@ -108,17 +108,51 @@ function Nav({
   );
 }
 
-function Hero() {
+function Fade({
+  as: Tag = "div",
+  className,
+  delay = 0,
+  children,
+}: {
+  as?: "h1" | "p" | "div";
+  className?: string;
+  delay?: number;
+  children: React.ReactNode;
+}) {
   const { allowed } = useMotion();
-  const fade = (delay: number) =>
-    allowed
-      ? {
-          initial: { opacity: 0 },
-          animate: { opacity: 1 },
-          transition: { duration: 1.1, delay, ease: "easeOut" as const },
-        }
-      : {};
+  // When the gate is closed, render the PLAIN tag at its final value —
+  // never a motion element with its animation props removed mid-flight
+  // (that strands opacity at 0).
+  if (!allowed) {
+    if (Tag === "h1") return <h1 className={className}>{children}</h1>;
+    if (Tag === "p") return <p className={className}>{children}</p>;
+    return <div className={className}>{children}</div>;
+  }
+  const anim = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    transition: { duration: 1.1, delay, ease: "easeOut" as const },
+  };
+  if (Tag === "h1")
+    return (
+      <motion.h1 className={className} {...anim}>
+        {children}
+      </motion.h1>
+    );
+  if (Tag === "p")
+    return (
+      <motion.p className={className} {...anim}>
+        {children}
+      </motion.p>
+    );
+  return (
+    <motion.div className={className} {...anim}>
+      {children}
+    </motion.div>
+  );
+}
 
+function Hero() {
   return (
     <section id="hero" className="relative min-h-svh overflow-hidden bg-[#0b0908]">
       <img
@@ -135,28 +169,19 @@ function Hero() {
         aria-hidden
       />
       <div className="relative z-10 mx-auto flex min-h-svh max-w-6xl flex-col justify-end px-5 pb-16 pt-32 md:justify-center md:pb-24">
-        <motion.p
-          {...fade(0)}
-          className="eyebrow text-[#f3eee3]/70"
-        >
+        <Fade as="p" delay={0} className="eyebrow text-[#f3eee3]/70">
           {HERO.eyebrow}
-        </motion.p>
-        <motion.h1
-          {...fade(0.15)}
-          className="display mt-6 text-[13vw] text-[#f3eee3] md:text-[7.5vw] lg:text-[7vw]"
-        >
+        </Fade>
+        <Fade as="h1" delay={0.15} className="display mt-6 text-[13vw] text-[#f3eee3] md:text-[7.5vw] lg:text-[7vw]">
           {HERO.line1}
           <br />
           <em>{HERO.line2}</em>
-        </motion.h1>
-        <motion.p
-          {...fade(0.3)}
-          className="display mt-6 text-2xl italic text-[#f3eee3]/85 md:text-3xl"
-        >
+        </Fade>
+        <Fade as="p" delay={0.3} className="display mt-6 text-2xl italic text-[#f3eee3]/85 md:text-3xl">
           {HERO.sub}
-        </motion.p>
-        <motion.div
-          {...fade(0.45)}
+        </Fade>
+        <Fade
+          delay={0.45}
           className="mt-12 flex flex-col gap-3 border-t border-[#f3eee3]/15 pt-6 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="eyebrow text-[#f3eee3]/70">
@@ -168,7 +193,7 @@ function Hero() {
               <path d="M12 4v16m0 0-6-6m6 6 6-6" />
             </svg>
           </p>
-        </motion.div>
+        </Fade>
       </div>
     </section>
   );
