@@ -194,7 +194,7 @@ export default function HourFinder() {
             <div
               className="pointer-events-none absolute inset-0 transition-opacity duration-700"
               style={{
-                background: `radial-gradient(circle at 50% 42%, ${hour.glow}, transparent 68%)`,
+                background: `radial-gradient(circle at 50% 42%, ${hour.glow}, transparent 48%)`,
               }}
               aria-hidden
             />
