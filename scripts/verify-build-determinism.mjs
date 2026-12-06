@@ -12,7 +12,14 @@ import { join } from "node:path";
 const SNAPSHOT = process.argv.includes("--snapshot");
 
 const root = process.cwd();
-const appDir = join(root, ".next", "server", "app");
+// Same roots as compute-csp-hashes.mjs: .next/server/app locally,
+// .next/output/functions/*.prerender-fallback.html on Vercel.
+const HTML_ROOTS = [
+  join(root, ".next", "server", "app"),
+  join(root, ".next", "output", "functions"),
+  join(root, ".next", "output", "static"),
+  join(root, ".next", "server", "pages"),
+];
 const snapDir = join(root, ".csp-verify", "pass1");
 
 function walk(dir, out = []) {
@@ -41,7 +48,10 @@ function fingerprint(file) {
 }
 
 const current = new Map();
-for (const f of walk(appDir)) current.set(f.replace(appDir, ""), fingerprint(f));
+// Key by path relative to .next so files from different roots never collide.
+const nextDir = join(root, ".next");
+for (const f of [...new Set(HTML_ROOTS.flatMap((d) => walk(d)))])
+  current.set(f.replace(nextDir, ""), fingerprint(f));
 
 if (SNAPSHOT || !existsSync(snapDir)) {
   mkdirSync(snapDir, { recursive: true });
@@ -51,8 +61,7 @@ if (SNAPSHOT || !existsSync(snapDir)) {
     writeFileSync(target, fp, "utf8");
   }
   if (current.size === 0) {
-    // 6 Des 2026 (c971d68): on Vercel the snapshot is 0 pages even though
-    // pass 1 prerendered 7 static pages — the determinism check is vacuous.
+    // No built HTML in any scan root — the determinism check is vacuous.
     // Loud warning, not a failure: the CSP-hash fallback carries the deploy.
     console.log(
       "[verify-build-determinism] WARNING — snapshot has 0 pages (no built HTML found); determinism check is vacuous",

@@ -1,14 +1,27 @@
-// compute-csp-hashes.mjs — after pass 1, scan the built HTML in
-// .next/server/app for inline <script> / <style> blocks and write their
-// sha256 hashes into lib/csp-hashes.ts for pass 2.
+// compute-csp-hashes.mjs — after pass 1, scan the built HTML for inline
+// <script> / <style> blocks and write their sha256 hashes into
+// lib/csp-hashes.ts for pass 2.
+//
+// Scan roots (6 Des 2026, solved from the 31d716b Vercel build log):
+// locally prerendered HTML lives in .next/server/app/*.html, but on Vercel
+// the app routes' HTML is NOT there — it is collected into
+// .next/output/functions/*.prerender-fallback.html (the file the CDN
+// actually serves), plus .next/output/static/*.html for 404/500. The old
+// single-root scan found 0 blocks on Vercel for that reason alone.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const appDir = join(root, ".next", "server", "app");
+const HTML_ROOTS = [
+  join(root, ".next", "server", "app"),
+  join(root, ".next", "output", "functions"),
+  join(root, ".next", "output", "static"),
+  join(root, ".next", "server", "pages"),
+];
 
 function walk(dir, out = []) {
+  if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, out);
@@ -17,10 +30,12 @@ function walk(dir, out = []) {
   return out;
 }
 
+const htmlFiles = [...new Set(HTML_ROOTS.flatMap((d) => walk(d)))];
+
 const scriptHashes = new Set();
 const styleHashes = new Set();
 
-for (const file of walk(appDir)) {
+for (const file of htmlFiles) {
   const html = readFileSync(file, "utf8");
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
     const body = m[1].trim();
@@ -35,14 +50,15 @@ for (const file of walk(appDir)) {
 }
 
 function debugListing() {
-  // 6 Des 2026: on Vercel this scan finds 0 .html files even after two full
-  // `next build` passes — log what is actually on disk so the next Vercel
-  // build log shows where the prerendered HTML went.
+  // Log what is actually on disk so the next Vercel build log shows where
+  // the prerendered HTML went if the scan ever finds 0 blocks again.
   const lines = [];
-  try {
-    lines.push(`.next/server/app entries: ${readdirSync(appDir).slice(0, 20).join(", ") || "(empty)"}`);
-  } catch (e) {
-    lines.push(`.next/server/app unreadable: ${e.code ?? e.message}`);
+  for (const d of HTML_ROOTS) {
+    try {
+      lines.push(`${d.replace(`${root}/`, "")} entries: ${readdirSync(d).slice(0, 20).join(", ") || "(empty)"}`);
+    } catch (e) {
+      lines.push(`${d.replace(`${root}/`, "")} unreadable: ${e.code ?? e.message}`);
+    }
   }
   let htmlCount = 0;
   const seen = [];
@@ -76,10 +92,10 @@ function debugListing() {
 const total = scriptHashes.size + styleHashes.size;
 if (total === 0) {
   debugListing();
-  // 6 Des 2026 (c971d68): on Vercel pass 1 prerenders 7 static pages but
-  // this scan finds 0 .html under .next/server/app, so recomputing would
-  // clobber the good committed hashes with empty lists and ship a hash-less
-  // CSP (loader stuck at 0% live). Never destroy a valid committed fallback.
+  // 6 Des 2026: if the scan finds 0 blocks anywhere (all four roots),
+  // recomputing would clobber the good committed hashes with empty lists
+  // and ship a hash-less CSP (loader stuck at 0% live). Never destroy a
+  // valid committed fallback.
   let fallback = null;
   try {
     fallback = JSON.parse(readFileSync(join(root, "lib", "csp-hashes.json"), "utf8"));
