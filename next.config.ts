@@ -9,6 +9,12 @@ const withAnalyzer = withBundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
+  // 6 Des 2026: Vercel's adapter sets supportsImmutableAssets, so Vercel
+  // builds emit chunk URLs under `/_next/static/immutable/chunks/` while a
+  // plain local build emits `/_next/static/chunks/` — the inline flight
+  // script then differs and the committed CSP hashes never match live.
+  // Setting it here makes the local build byte-identical to Vercel's.
+  supportsImmutableAssets: true,
   turbopack: {
     rules: {
       "*.css": {
