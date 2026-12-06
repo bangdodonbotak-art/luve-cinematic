@@ -2,17 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMotion } from "@/lib/motion-gate";
+import { getScrollProgress } from "@/lib/scroll-progress";
 
 // Raw WebGL light shader — no three.js, no new dependency.
-// One fullscreen quad: slowly drifting warm light blobs (the sun crossing
-// the room) + animated film grain + vignette, blended over the page with
+// One fullscreen quad: warm light blobs that visibly BREATHE (25–40s
+// cycles — the old 299s/785s cycles were measured as 0% pixels changed
+// in 8s) + animated film grain + vignette, blended over the page with
 // mix-blend-mode: overlay so it reads as light falling across the room,
 // never as a layer covering text. Rendered at 0.5x resolution, DPR <= 1.5.
+// A u_mouse uniform lets the light drift ±0.05 with the pointer
+// (pointer:fine only).
 //
 // Gates (all mandatory):
-// - `?gl=0` kills it entirely.
+// - `?gl=0` kills it entirely — checked BEFORE mounting (no stray frames).
 // - The motion gate closes it (paused / prefers-reduced-motion → hidden).
-// - Tab hidden pauses the loop; scrolled past <main> pauses the loop.
+// - Tab hidden / scrolled past <main> cancels the rAF loop entirely
+//   (the old loop kept spinning an empty rAF after Pause).
 // - Context creation / shader compile failure hides it silently.
 // - Never throws, never blocks first paint (all GL work is post-hydration).
 //
@@ -33,6 +38,7 @@ precision highp float;
 uniform vec2 u_res;
 uniform float u_time;
 uniform float u_day; // 0 = night, 1 = morning
+uniform vec2 u_mouse; // -1..1, pointer drift
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -42,23 +48,24 @@ void main() {
   vec2 uv = gl_FragCoord.xy / u_res;
   vec2 p = uv - 0.5;
   p.x *= u_res.x / u_res.y;
+  p += u_mouse * 0.05;
   float t = u_time;
-  // Three blobs, very slow drift (full cycle ~5-13 min).
-  vec2 c1 = vec2(sin(t * 0.021) * 0.30, cos(t * 0.017) * 0.16);
-  vec2 c2 = vec2(cos(t * 0.013 + 2.0) * 0.36, sin(t * 0.019 + 1.0) * 0.20);
-  vec2 c3 = vec2(sin(t * 0.008 + 4.0) * 0.24, cos(t * 0.011 + 3.0) * 0.13);
+  // Three blobs, breathing on 25-40s cycles (visible inside one breath).
+  vec2 c1 = vec2(sin(t * 0.20) * 0.30, cos(t * 0.16) * 0.16);
+  vec2 c2 = vec2(cos(t * 0.22 + 2.0) * 0.36, sin(t * 0.18 + 1.0) * 0.20);
+  vec2 c3 = vec2(sin(t * 0.25 + 4.0) * 0.24, cos(t * 0.15 + 3.0) * 0.13);
   float b = 0.0;
-  b += 0.55 * exp(-dot(p - c1, p - c1) * 4.0);
-  b += 0.40 * exp(-dot(p - c2, p - c2) * 5.0);
-  b += 0.30 * exp(-dot(p - c3, p - c3) * 6.0);
+  b += 0.80 * exp(-dot(p - c1, p - c1) * 4.0);
+  b += 0.60 * exp(-dot(p - c2, p - c2) * 5.0);
+  b += 0.45 * exp(-dot(p - c3, p - c3) * 6.0);
   // Blob colour: cool blue night -> warm amber morning.
   vec3 nightCol = vec3(0.38, 0.48, 0.66);
   vec3 dayCol = vec3(0.88, 0.64, 0.30);
   vec3 blobCol = mix(nightCol, dayCol, u_day);
   // Vignette (darkens edges; works under overlay blend).
   float vig = smoothstep(0.95, 0.25, length(p));
-  // Animated grain.
-  float grain = (hash(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * 0.07;
+  // Animated grain, visible now (±0.06).
+  float grain = (hash(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * 0.12;
   // 0.5 is neutral under overlay blend: blobs lighten, vignette darkens.
   vec3 col = vec3(0.5) + blobCol * b * 0.5;
   col *= mix(0.80, 1.0, vig);
@@ -71,22 +78,18 @@ export default function LightShader() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { allowed } = useMotion();
   const allowedRef = useRef(allowed);
+  // ?gl=0 checked BEFORE mounting — the old effect-based check let the
+  // shader draw 2 stray frames before dying.
+  const [killed] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("gl") === "0",
+  );
   const [glOk, setGlOk] = useState(true);
-  const [killed, setKilled] = useState(false);
 
   useEffect(() => {
     allowedRef.current = allowed;
   }, [allowed]);
-
-  useEffect(() => {
-    try {
-      if (new URLSearchParams(window.location.search).get("gl") === "0") {
-        setKilled(true);
-      }
-    } catch {
-      /* URL parsing never blocks the page */
-    }
-  }, []);
 
   useEffect(() => {
     if (killed || !glOk) return;
@@ -161,6 +164,7 @@ export default function LightShader() {
     const uRes = gl.getUniformLocation(prog, "u_res");
     const uTime = gl.getUniformLocation(prog, "u_time");
     const uDay = gl.getUniformLocation(prog, "u_day");
+    const uMouse = gl.getUniformLocation(prog, "u_mouse");
 
     const resize = () => {
       const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.5;
@@ -175,37 +179,40 @@ export default function LightShader() {
     resize();
     window.addEventListener("resize", resize);
 
-    let inView = true;
-    let io: IntersectionObserver | null = null;
-    const main = document.getElementById("main");
-    if (main && "IntersectionObserver" in window) {
-      io = new IntersectionObserver(
-        (entries) => {
-          inView = entries[0].isIntersecting;
-        },
-        { rootMargin: "200px 0px" },
-      );
-      io.observe(main);
-    }
+    // Pointer drift (fine pointers only) — stored, read in the frame loop.
+    const mouse = { x: 0, y: 0 };
+    const finePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches;
+    const onPointer = (e: PointerEvent) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    };
+    if (finePointer) window.addEventListener("pointermove", onPointer, { passive: true });
 
+    // Loop lifecycle: the rAF loop CANCELS itself when inactive (paused,
+    // hidden, or scrolled past <main>) and restarts via kick() when
+    // conditions allow again. No empty spinning.
     let raf = 0;
+    let running = false;
+    let inView = true;
     let lastOpacity = -1;
     const start = performance.now();
+
+    const active = () => allowedRef.current && !document.hidden && inView;
+
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (!allowedRef.current) {
+      if (!active()) {
+        running = false;
         if (lastOpacity !== 0) {
           canvas.style.opacity = "0";
           lastOpacity = 0;
         }
-        return;
+        return; // do not schedule another frame
       }
-      if (document.hidden || !inView) return;
+      raf = requestAnimationFrame(frame);
       const t = (now - start) / 1000;
-      const max =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const day =
-        max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const day = getScrollProgress();
       // ~0.55 over the night, ~0.28 over the morning (cream).
       const op = 0.55 - day * 0.27;
       if (Math.abs(op - lastOpacity) > 0.01) {
@@ -215,20 +222,51 @@ export default function LightShader() {
       gl!.uniform2f(uRes, canvas.width, canvas.height);
       gl!.uniform1f(uTime, t);
       gl!.uniform1f(uDay, day);
+      gl!.uniform2f(uMouse, mouse.x, mouse.y);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     };
-    raf = requestAnimationFrame(frame);
+
+    const kick = () => {
+      if (!running && active()) {
+        running = true;
+        raf = requestAnimationFrame(frame);
+      }
+    };
+
+    // <main> observed with NO rootMargin: at the footer, main is fully
+    // out of view, so the loop stops (the old 200px margin kept it alive).
+    let io: IntersectionObserver | null = null;
+    const main = document.getElementById("main");
+    if (main && "IntersectionObserver" in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          inView = entries[0].isIntersecting;
+          if (inView) kick();
+        },
+        { rootMargin: "0px" },
+      );
+      io.observe(main);
+    }
+    const onVis = () => {
+      if (!document.hidden) kick();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    kick();
 
     const onLost = (e: Event) => {
       e.preventDefault();
       cancelAnimationFrame(raf);
+      running = false;
       setGlOk(false);
     };
     canvas.addEventListener("webglcontextlost", onLost);
 
     return () => {
       cancelAnimationFrame(raf);
+      running = false;
       window.removeEventListener("resize", resize);
+      if (finePointer) window.removeEventListener("pointermove", onPointer);
+      document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("webglcontextlost", onLost);
       io?.disconnect();
       try {
@@ -237,7 +275,9 @@ export default function LightShader() {
         /* ignore */
       }
     };
-  }, [killed, glOk]);
+    // Re-run when the gate re-opens (allowed flips) so kick() restarts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [killed, glOk, allowed]);
 
   if (killed || !glOk) return null;
 

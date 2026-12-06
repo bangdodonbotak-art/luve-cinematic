@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   metadataBase: new URL(SITE_URL),
+  alternates: { canonical: SITE_URL },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
@@ -41,7 +42,7 @@ const jsonLd = {
       name: "LUVE Eau de Parfum",
       description:
         "A sample fragrance. One spray at midnight, eight hours of light from 00:00 to 08:00. Top: bergamot, mandarin, pear. Heart: jasmine, rose. Base: sandalwood, amber, white musk.",
-      brand: { "@type": "Brand", name: "LUVE" },
+      brand: { "@type": "Brand", name: "LUVE", url: SITE_URL },
       category: "Fragrance",
       image: `${SITE_URL}/og-image.jpg`,
     },
@@ -52,7 +53,7 @@ const jsonLd = {
       name: TITLE,
       description: DESCRIPTION,
       inLanguage: "en",
-      isPartOf: { "@type": "WebSite", name: "LUVE", url: URL },
+      isPartOf: { "@type": "WebSite", name: "LUVE", url: SITE_URL },
     },
   ],
 };
@@ -65,15 +66,35 @@ export default function RootLayout({
   return (
     <html lang="en" className="grain">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        {/* Self-hosted fonts (no render-blocking Google Fonts stylesheet):
+            Instrument Serif 400 + italic, Space Grotesk variable. */}
         <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
+          rel="preload"
+          href="/fonts/instrument-serif-400.woff2"
+          as="font"
+          type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600&display=swap"
-          rel="stylesheet"
+          rel="preload"
+          href="/fonts/instrument-serif-400-italic.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/space-grotesk.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        {/* Hero image is the LCP element — preload it. */}
+        <link
+          rel="preload"
+          as="image"
+          href="/assets-source/bottle-studio.jpg"
+          fetchPriority="high"
         />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <script

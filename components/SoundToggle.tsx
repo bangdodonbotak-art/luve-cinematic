@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 
 // Speaker icon (not ♪ — v4 finding #12) + animated EQ bars while playing.
 // Audio unlocks on click; preload="none" so nothing loads until then.
-export default function SoundToggle() {
+// iconOnly: no "Sound on/off" label (the discreet corner control).
+export default function SoundToggle({ iconOnly = false }: { iconOnly?: boolean }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -60,9 +61,11 @@ export default function SoundToggle() {
             <span className="eq-bar h-full w-[2px] bg-[#9a7414]" style={{ animationDelay: "0.45s" }} />
           </span>
         )}
-        <span className="hidden text-[11px] font-medium tracking-[0.14em] uppercase lg:inline">
-          {playing ? "Sound on" : "Sound off"}
-        </span>
+        {!iconOnly && (
+          <span className="hidden text-[11px] font-medium tracking-[0.14em] uppercase lg:inline">
+            {playing ? "Sound on" : "Sound off"}
+          </span>
+        )}
       </button>
     </>
   );

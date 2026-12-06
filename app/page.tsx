@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useCallback, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -11,176 +10,210 @@ import Cursor from "@/components/Cursor";
 import LightDial from "@/components/LightDial";
 import LightShader from "@/components/LightShader";
 import Chapter from "@/components/Chapter";
+import DawnBreak from "@/components/DawnBreak";
 import NotesOrgan from "@/components/NotesOrgan";
 import HourFinder from "@/components/HourFinder";
+import WornTimeline from "@/components/WornTimeline";
+import HouseSection from "@/components/HouseSection";
+import SampleStrip from "@/components/SampleStrip";
 import SoundToggle from "@/components/SoundToggle";
+import TimeScrubber from "@/components/TimeScrubber";
+import Magnetic from "@/components/MagneticButton";
 import Reveal from "@/components/Reveal";
 import { KineticWords } from "@/components/Kinetic";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// LUVE v5 — "One Room. Eight Hours of Light."
+// LUVE v5 — "One Room. Eight Hours of Light." Full $100k pass:
 // Scroll = the sun crossing one room: night (00:00) → dawn (04:00) →
 // morning (08:00). The bottle never leaves; the light tells the story.
+// The scroll now has ACTS: a pinned hero, five distinct chapters, a
+// pinned dawn break, a worn timeline, a tasting, a quiz, a house, a
+// sample, a finale. The mobile time control is a bottom scrubber pill.
 
-function Nav({
-  onJump,
-  progress,
-}: {
-  onJump: (id: string) => void;
-  progress: number;
-}) {
+function PauseButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const { paused, togglePaused } = useMotion();
   return (
-    <>
-      {/* Mobile hairline progress (dial is desktop-only). */}
-      <div className="fixed left-0 right-0 top-0 z-[60] h-[3px] bg-transparent md:hidden" aria-hidden>
-        <div className="h-full bg-[#9a7414] transition-[width] duration-150" style={{ width: `${progress * 100}%` }} />
-      </div>
-      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
-        <nav
-          aria-label="Main"
-          className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border border-[#14110d]/10 bg-[#f3eee3]/95 py-2 pl-5 pr-2 shadow-sm backdrop-blur"
+    <button
+      type="button"
+      onClick={togglePaused}
+      aria-pressed={paused}
+      aria-label={paused ? "Resume motion" : "Pause motion"}
+      title={paused ? "Resume motion" : "Pause motion"}
+      className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[#14110d]/20 px-3 text-[#14110d] transition-colors hover:border-[#14110d]/50"
+    >
+      {paused ? (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <path d="M7 4.5v15l13-7.5-13-7.5z" />
+        </svg>
+      ) : (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </svg>
+      )}
+      {!iconOnly && (
+        <span className="hidden text-[11px] font-medium tracking-[0.14em] uppercase lg:inline">
+          {paused ? "Resume" : "Pause"}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function Nav({ onJump }: { onJump: (id: string) => void }) {
+  return (
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border border-[#14110d]/10 bg-[#f3eee3]/95 py-2 pl-5 pr-2 shadow-sm backdrop-blur"
+      >
+        <a
+          href="#hero"
+          onClick={(e) => {
+            e.preventDefault();
+            onJump("hero");
+          }}
+          className="font-display text-xl tracking-[0.08em] text-[#14110d]"
         >
-          <a
-            href="#hero"
-            onClick={(e) => {
-              e.preventDefault();
-              onJump("hero");
-            }}
-            className="font-display text-xl tracking-[0.08em] text-[#14110d]"
-          >
-            LUVE
-          </a>
-          <div className="hidden items-center md:flex">
-            {[
-              { label: "Chapters", id: "chapters" },
-              { label: "Notes", id: "notes" },
-              { label: "Your hour", id: "hour" },
-            ].map((l) => (
-              <a
-                key={l.id}
-                href={`#${l.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onJump(l.id);
-                }}
-                className="flex min-h-11 items-center px-3 text-[12px] font-medium tracking-[0.14em] text-[#3f362c] uppercase transition-all hover:-translate-y-px hover:text-[#14110d] hover:underline hover:underline-offset-4 hover:decoration-[#9a7414]"
-              >
-                {l.label}
-              </a>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <SoundToggle />
-            <button
-              type="button"
-              onClick={togglePaused}
-              aria-pressed={paused}
-              aria-label={paused ? "Resume motion" : "Pause motion"}
-              title={paused ? "Resume motion" : "Pause motion"}
-              className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[#14110d]/20 px-3 text-[#14110d] transition-colors hover:border-[#14110d]/50"
-            >
-              {paused ? (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M7 4.5v15l13-7.5-13-7.5z" />
-                </svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <rect x="6" y="4" width="4" height="16" />
-                  <rect x="14" y="4" width="4" height="16" />
-                </svg>
-              )}
-              <span className="hidden text-[11px] font-medium tracking-[0.14em] uppercase lg:inline">
-                {paused ? "Resume" : "Pause"}
-              </span>
-            </button>
+          LUVE
+        </a>
+        <div className="hidden items-center md:flex">
+          {[
+            { label: "Chapters", id: "chapters" },
+            { label: "Notes", id: "notes" },
+            { label: "Your hour", id: "hour" },
+          ].map((l) => (
             <a
-              href={`${WA_URL}?text=${encodeURIComponent(WA_TEXT)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-11 items-center rounded-full bg-[#14110d] px-5 text-[12px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-all duration-300 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md"
+              key={l.id}
+              href={`#${l.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onJump(l.id);
+              }}
+              className="flex min-h-11 items-center px-3 text-[12px] font-medium tracking-[0.14em] text-[#3f362c] uppercase transition-all hover:-translate-y-px hover:text-[#14110d] hover:underline hover:underline-offset-4 hover:decoration-[#9a7414]"
             >
-              WhatsApp ↗
+              {l.label}
             </a>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Mobile: the two icon controls live in the nav (icon-only). */}
+          <div className="flex items-center gap-2 md:hidden">
+            <SoundToggle iconOnly />
+            <PauseButton iconOnly />
           </div>
-        </nav>
-      </header>
-    </>
+          <Magnetic
+            href={`${WA_URL}?text=${encodeURIComponent(WA_TEXT)}`}
+            className="flex h-11 items-center rounded-full bg-[#14110d] px-5 text-[12px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-all duration-300 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md"
+          >
+            WhatsApp ↗
+          </Magnetic>
+        </div>
+      </nav>
+    </header>
+  );
+}
+
+// Desktop: sound + pause as one small discreet corner group, bottom-right.
+// (The dial owns bottom-left; the nav owns the top.)
+function CornerControls() {
+  return (
+    <div className="fixed bottom-5 right-5 z-40 hidden items-center gap-2 md:flex">
+      <SoundToggle iconOnly />
+      <PauseButton iconOnly />
+    </div>
   );
 }
 
 function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const { allowed } = useMotion();
 
-  // Bottle scroll parallax: the bottle grows 1 -> 1.06 and drifts up
-  // slightly as the hero scrolls away (GSAP scrub, transform only).
+  // Pinned hero (desktop only): the bottle stays fixed for ~2 viewports
+  // while the light sweeps across it — bottle recedes 1 → 0.9, the
+  // headline hands off to chapter 00:00. Mobile gets no pin (the hero
+  // is a tall stacked composition there; pinning it would trap the scroll).
   useEffect(() => {
     if (!allowed) return;
-    const img = imgRef.current;
+    if (!window.matchMedia("(min-width: 768px)").matches) return;
     const section = sectionRef.current;
-    if (!img || !section) return;
-    const tween = gsap.fromTo(
-      img,
-      { scale: 1, y: 0 },
-      {
-        scale: 1.06,
-        y: -36,
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
+    const media = mediaRef.current;
+    const text = textRef.current;
+    if (!section || !media || !text) return;
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: section,
+        start: "top top",
+        end: "+=100%",
+        pin: true,
+        scrub: true,
+        anticipatePin: 1,
       },
-    );
+    });
+    tl.fromTo(media, { scale: 1 }, { scale: 0.9, ease: "none" }, 0);
+    tl.to(text, { y: -80, opacity: 0, ease: "none" }, 0);
+    // Refresh after the pin is created: the pin-spacer is inserted
+    // during refresh, and triggers created post-load (this pin, the
+    // wipe, the dawn) measure their start/end against the pre-spacer
+    // layout without it — the dawn crossfade was finishing ~1000px
+    // early for exactly this reason (measured 6 Des).
+    ScrollTrigger.refresh();
     return () => {
-      tween.scrollTrigger?.kill();
-      tween.kill();
-      gsap.set(img, { scale: 1, y: 0 });
+      tl.scrollTrigger?.kill();
+      tl.kill();
+      gsap.set(media, { scale: 1 });
+      gsap.set(text, { y: 0, opacity: 1 });
     };
   }, [allowed]);
 
   return (
-    <section ref={sectionRef} id="hero" className="relative min-h-svh overflow-hidden bg-[#0b0908]">
-      {/* Soft radial gold glow behind the bottle (CSS, no WebGL). */}
+    <section ref={sectionRef} id="hero" className="relative overflow-hidden bg-[#0b0908]">
+      {/* Desktop bottle (absolute, right). */}
       <div
-        className="pointer-events-none absolute right-0 top-[4%] h-[92%] w-full md:w-[54%]"
+        ref={mediaRef}
+        className="absolute right-0 top-[4%] hidden h-[92%] w-[54%] md:block"
+      >
+        <div
+          className="pointer-events-none absolute inset-0"
+          aria-hidden
+          style={{
+            background:
+              "radial-gradient(ellipse 58% 52% at 56% 42%, rgba(201,138,27,0.30), transparent 70%)",
+          }}
+        />
+        <img
+          src={HERO.bottle}
+          alt="LUVE Eau de Parfum — the bottle in the dark"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-[70%_center] opacity-90"
+        />
+      </div>
+      <div
+        className="absolute inset-0 hidden bg-gradient-to-r from-[#0b0908] via-[#0b0908]/72 to-[#0b0908]/10 md:block"
         aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse 58% 52% at 56% 42%, rgba(201,138,27,0.30), transparent 70%)",
-        }}
-      />
-      <img
-        ref={imgRef}
-        src={HERO.bottle}
-        alt="LUVE Eau de Parfum — the bottle in the dark"
-        className="absolute right-0 top-[4%] h-[92%] w-full object-cover object-[70%_center] opacity-90 md:w-[54%]"
       />
       <div
-        className="absolute inset-0 bg-gradient-to-r from-[#0b0908] via-[#0b0908]/72 to-[#0b0908]/10"
+        className="absolute inset-0 hidden bg-gradient-to-t from-[#0b0908] via-transparent to-transparent md:block md:from-[#0b0908]/40"
         aria-hidden
       />
       <div
-        className="absolute inset-0 bg-gradient-to-t from-[#0b0908] via-transparent to-transparent md:from-[#0b0908]/40"
-        aria-hidden
-      />
-      <div className="relative z-10 mx-auto flex min-h-svh max-w-6xl flex-col justify-end px-5 pb-16 pt-32 md:justify-center md:pb-24">
-        <p className="eyebrow text-[#f3eee3]/70">
-          {HERO.eyebrow}
-        </p>
-        <h1 className="display mt-6 text-[13vw] text-[#f3eee3] md:text-[7.5vw] lg:text-[7vw]">
-          <KineticWords text={HERO.line1} riseOnly />
+        ref={textRef}
+        className="relative z-10 mx-auto flex min-h-[78svh] max-w-6xl flex-col justify-end px-5 pb-14 pt-32 md:min-h-svh md:justify-center md:pb-24"
+      >
+        <p className="eyebrow text-[#f3eee3]/70">{HERO.eyebrow}</p>
+        {/* leading 1.02 + mt-8 on the sub: the old 0.95 line-height let the
+            sub-line print through the "g" descender of "at midnight." */}
+        <h1 className="display mt-6 text-[13vw] leading-[1.02] text-[#f3eee3] md:text-[7.5vw] lg:text-[7vw]">
+          <KineticWords text={HERO.line1} />
           <br />
-          <em className="shimmer">
-            <KineticWords text={HERO.line2} riseOnly delay={0.18} />
+          <em>
+            <KineticWords text={HERO.line2} delay={0.18} shimmer />
           </em>
         </h1>
-        <p className="display mt-6 text-2xl italic text-[#f3eee3]/85 md:text-3xl">
+        <p className="display mt-8 text-2xl italic text-[#f3eee3]/85 md:text-3xl">
           {HERO.sub}
         </p>
         <div className="mt-12 flex flex-col gap-3 border-t border-[#f3eee3]/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -195,6 +228,22 @@ function Hero() {
           </p>
         </div>
       </div>
+      {/* Mobile: the bottle is a separate band BELOW the type — never
+          behind it, never fighting the LUVE wordmark on the glass. */}
+      <div className="relative h-[52svh] md:hidden">
+        <img
+          src={HERO.bottle}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-[50%_20%]"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-[#0b0908] via-transparent to-transparent"
+          aria-hidden
+        />
+      </div>
     </section>
   );
 }
@@ -208,17 +257,15 @@ function Finale() {
           Take it <em className="shimmer">with you.</em>
         </h2>
         <p className="mx-auto mt-6 max-w-md text-[15px] leading-relaxed text-[#3f362c]">
-          A sample, not a store. One spray, eight hours of light — ask about
-          the sample on WhatsApp.
+          Wear the sample from midnight to morning. Then decide if it is
+          yours.
         </p>
-        <a
+        <Magnetic
           href={`${WA_URL}?text=${encodeURIComponent(WA_TEXT)}`}
-          target="_blank"
-          rel="noopener noreferrer"
           className="mt-10 inline-flex min-h-14 items-center rounded-full bg-[#14110d] px-8 text-[13px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-all duration-300 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-lg"
         >
           Ask about the sample ↗
-        </a>
+        </Magnetic>
         <p className="mt-5 text-[13px] tracking-wide text-[#6b5f4f]">
           WhatsApp {WA_NUMBER}
         </p>
@@ -255,26 +302,20 @@ function Footer({ onJump }: { onJump: (id: string) => void }) {
               {c.time}&nbsp;&nbsp;{c.title}
             </a>
           ))}
-          <a
-            href="/llms.txt"
-            className="flex min-h-11 items-center text-[11px] font-medium tracking-[0.18em] text-[#3f362c] uppercase transition-colors hover:text-[#14110d] hover:underline hover:underline-offset-4 hover:decoration-[#9a7414]"
-          >
-            LLMS.TXT
-          </a>
         </nav>
       </div>
       <p className="mt-10 text-[11px] tracking-[0.14em] text-[#6b5f4f] uppercase">
         Film &amp; photography: LUVE&nbsp;&nbsp;·&nbsp;&nbsp;Music: LUVE
       </p>
-      {/* Giant faded wordmark + thin gold rule. Decorative only. */}
-      <div
-        className="mt-12 overflow-hidden border-t border-[#9a7414]/30 pt-6"
-        aria-hidden
-      >
-        <p className="footer-wordmark display select-none text-center text-[clamp(88px,24vw,280px)] leading-[0.85] tracking-[0.04em]">
+      {/* Giant faded wordmark + thin gold rule — rises on entry. */}
+      <Reveal className="mt-12 overflow-hidden border-t border-[#9a7414]/30 pt-6">
+        <p
+          className="footer-wordmark display select-none text-center text-[clamp(88px,24vw,280px)] leading-[0.85] tracking-[0.04em]"
+          aria-hidden
+        >
           LUVE
         </p>
-      </div>
+      </Reveal>
     </footer>
   );
 }
@@ -282,7 +323,6 @@ function Footer({ onJump }: { onJump: (id: string) => void }) {
 function Site() {
   const { allowed } = useMotion();
   const lenisRef = useRef<Lenis | null>(null);
-  const [progress, setProgress] = useState(0);
 
   // Lenis on the single GSAP ticker (canonical wiring, teknik #6).
   // Skipped entirely when the motion gate is closed (native scroll).
@@ -301,51 +341,73 @@ function Site() {
     };
   }, [allowed]);
 
-  // Page scroll progress (mobile hairline).
+  // Chapter 00:00 opens with a clip-path wipe as it enters.
   useEffect(() => {
-    let raf = 0;
-    const update = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
-    };
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  const scrollToId = useCallback((id: string) => {
-    const el = document.getElementById(id);
+    if (!allowed) return;
+    const el = document.getElementById("ch-0000");
     if (!el) return;
-    if (lenisRef.current) lenisRef.current.scrollTo(el, { offset: id === "hero" ? 0 : -72 });
-    else el.scrollIntoView({ behavior: allowed ? "smooth" : "auto" });
+    const tween = gsap.fromTo(
+      el,
+      { clipPath: "inset(12% 0% 0% 0%)" },
+      {
+        clipPath: "inset(0% 0% 0% 0%)",
+        ease: "none",
+        scrollTrigger: {
+          trigger: el,
+          start: "top bottom",
+          end: "top top",
+          scrub: true,
+        },
+      },
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      gsap.set(el, { clearProps: "clipPath" });
+    };
   }, [allowed]);
+
+  const scrollToId = useCallback(
+    (id: string) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (lenisRef.current)
+        lenisRef.current.scrollTo(el, { offset: id === "hero" ? 0 : -72 });
+      else el.scrollIntoView({ behavior: allowed ? "smooth" : "auto" });
+    },
+    [allowed],
+  );
+
+  const scrollToY = useCallback((y: number) => {
+    if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
+    else window.scrollTo({ top: y, behavior: "auto" });
+  }, []);
 
   return (
     <div className="relative">
       <LightShader />
       <Cursor />
-      <Nav onJump={scrollToId} progress={progress} />
+      <Nav onJump={scrollToId} />
       <main id="main">
         <Hero />
         <div id="chapters">
           {CHAPTERS.map((c, i) => (
-            <Chapter key={c.id} chapter={c} index={i} />
+            <div key={c.id}>
+              <Chapter chapter={c} index={i} nextBg={CHAPTERS[i + 1]?.bg} />
+              {i === 2 && <DawnBreak />}
+            </div>
           ))}
         </div>
+        <WornTimeline />
         <NotesOrgan />
         <HourFinder />
+        <HouseSection />
+        <SampleStrip />
         <Finale />
       </main>
       <Footer onJump={scrollToId} />
+      <CornerControls />
+      <TimeScrubber scrollToY={scrollToY} scrollToId={scrollToId} />
       <LightDial onJump={scrollToId} />
     </div>
   );

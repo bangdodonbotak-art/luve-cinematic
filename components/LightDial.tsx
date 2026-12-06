@@ -2,23 +2,31 @@
 
 import { useEffect, useState } from "react";
 import { CHAPTERS } from "@/lib/site-data";
+import { subscribeScrollProgress } from "@/lib/scroll-progress";
 
 // Light Dial — 64px, desktop only. A clock + a navigator, not a gimmick:
-// the gold arc is the sun's path 00:00 → 08:00, the dot rides it, the label
-// names the NEXT chapter's time ("Next → 04:00", never "Next chapter").
+// the gold arc is the sun's path 00:00 → 08:00, the dot rides it, the
+// label names the NEXT chapter's time ("Next → 04:00", never "Next chapter").
 // Hidden while the hero is in view and while the footer is visible
 // (v4: the dial covered the footer credits).
+//
+// Full $100k pass: the clock SNAPS to chapter times. The old dial showed
+// an interpolated time ("05:03" while standing in the 04:00 chapter) —
+// it told the wrong time against the chapter you were reading. Now the
+// readout is the chapter you are standing in; the arc still shows the
+// continuous sun path. When hidden the button is inert (the old
+// opacity-0 + pointer-events-none button was still reachable by Tab).
 export default function LightDial({
   onJump,
 }: {
   onJump: (id: string) => void;
 }) {
   const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState("00:00");
   const [next, setNext] = useState<{ id: string; time: string } | null>(null);
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
-    let raf = 0;
     const update = () => {
       const chaptersEl = document.getElementById("chapters");
       const footerEl = document.getElementById("footer");
@@ -31,15 +39,21 @@ export default function LightDial({
         setProgress(Math.min(1, Math.max(0, (y - top) / Math.max(1, span))));
       }
 
-      // Current chapter = last chapter whose top is at or above the middle
-      // of the viewport. Next = the chapter after it; null at the last
-      // chapter (dial becomes "Back to the start"). At the hero (before
-      // any chapter) the next chapter is the first one.
+      // Current chapter = last chapter whose top is at or above the
+      // READING LINE (25% down the viewport). The old 50% rule flipped
+      // to the next chapter while you were still standing in this one
+      // (chapters are ~1 viewport tall, so the next chapter's top
+      // crosses the middle almost immediately). The clock reads THAT
+      // chapter's time — never an interpolated minute. At the hero
+      // (before any chapter) it reads 00:00.
       let currentIdx = -1;
       CHAPTERS.forEach((c, i) => {
         const el = document.getElementById(c.id);
-        if (el && el.offsetTop <= y + vh * 0.5) currentIdx = i;
+        if (el && el.offsetTop <= y + vh * 0.25) currentIdx = i;
       });
+      setCurrentTime(
+        currentIdx === -1 ? "00:00" : CHAPTERS[currentIdx].time,
+      );
       let found: { id: string; time: string } | null = null;
       if (currentIdx === -1) {
         found = { id: CHAPTERS[0].id, time: CHAPTERS[0].time };
@@ -57,23 +71,12 @@ export default function LightDial({
         : false;
       setHidden(y < vh * 0.5 || footerVisible);
     };
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(update);
-    };
+    // One shared scroll source — no private scroll listener.
+    const unsub = subscribeScrollProgress(update);
     update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
-    };
+    return unsub;
   }, []);
 
-  const minutes = Math.round(progress * 480); // 8 hours = 480 minutes
-  const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
-  const mm = String(minutes % 60).padStart(2, "0");
   const angle = -90 + progress * 360;
   const rad = (angle * Math.PI) / 180;
   const dotX = 32 + 26 * Math.cos(rad);
@@ -91,8 +94,11 @@ export default function LightDial({
           ? `Jump to the next chapter, ${next.time}`
           : "Back to the start, 00:00"
       }
+      inert={hidden}
       className={`fixed bottom-5 left-5 z-40 hidden items-center gap-3 transition-all duration-500 md:flex ${
-        hidden ? "pointer-events-none translate-y-3 opacity-0" : "opacity-100"
+        hidden
+          ? "invisible translate-y-3 opacity-0"
+          : "visible opacity-100"
       }`}
     >
       <span className="relative block h-16 w-16 shrink-0 rounded-full bg-[#f3eee3] shadow-lg ring-1 ring-[#14110d]/10">
@@ -123,7 +129,7 @@ export default function LightDial({
         </svg>
         <span className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[13px] font-medium leading-none tracking-wide text-[#14110d]">
-            {hh}:{mm}
+            {currentTime}
           </span>
           <span className="mt-1 text-[10px] font-medium leading-none tracking-[0.14em] text-[#6b5f4f]">
             ON SKIN
