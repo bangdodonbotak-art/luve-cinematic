@@ -25,7 +25,7 @@ export default function NotesOrgan() {
         <Reveal>
           <p className="eyebrow text-[#6b5f4f]">The notes — one organ, three movements</p>
           <h2 className="display mt-4 text-[12vw] text-[#14110d] md:text-[5.5vw]">
-            What the day <em>is made of.</em>
+            What the day <em className="shimmer">is made of.</em>
           </h2>
         </Reveal>
 
@@ -69,13 +69,23 @@ export default function NotesOrgan() {
                   aria-selected={g.id === active}
                   onMouseEnter={() => setActive(g.id)}
                   onClick={() => setActive(g.id)}
-                  className={`flex min-h-11 items-center rounded-full border px-5 text-[12px] font-medium tracking-[0.14em] uppercase transition-all duration-300 ${
+                  className={`relative flex min-h-11 items-center rounded-full border px-5 text-[12px] font-medium tracking-[0.14em] uppercase transition-colors duration-300 ${
                     g.id === active
-                      ? "border-[#14110d] bg-[#14110d] text-[#f3eee3]"
+                      ? "border-[#14110d] text-[#f3eee3]"
                       : "border-[#14110d]/25 bg-transparent text-[#14110d]/70 hover:border-[#14110d]/60"
                   }`}
                 >
-                  {g.name}
+                  {g.id === active &&
+                    (allowed ? (
+                      <motion.span
+                        layoutId="notes-pill"
+                        className="absolute inset-0 rounded-full bg-[#14110d]"
+                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      />
+                    ) : (
+                      <span className="absolute inset-0 rounded-full bg-[#14110d]" />
+                    ))}
+                  <span className="relative">{g.name}</span>
                 </button>
               ))}
             </div>

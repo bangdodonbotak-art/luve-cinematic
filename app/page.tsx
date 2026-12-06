@@ -9,11 +9,13 @@ import { MotionProvider, useMotion } from "@/lib/motion-gate";
 import { CHAPTERS, HERO, WA_URL, WA_TEXT, WA_NUMBER } from "@/lib/site-data";
 import Cursor from "@/components/Cursor";
 import LightDial from "@/components/LightDial";
+import LightShader from "@/components/LightShader";
 import Chapter from "@/components/Chapter";
 import NotesOrgan from "@/components/NotesOrgan";
 import HourFinder from "@/components/HourFinder";
 import SoundToggle from "@/components/SoundToggle";
 import Reveal from "@/components/Reveal";
+import { KineticWords } from "@/components/Kinetic";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -63,7 +65,7 @@ function Nav({
                   e.preventDefault();
                   onJump(l.id);
                 }}
-                className="flex min-h-11 items-center px-3 text-[12px] font-medium tracking-[0.14em] text-[#3f362c] uppercase transition-colors hover:text-[#14110d]"
+                className="flex min-h-11 items-center px-3 text-[12px] font-medium tracking-[0.14em] text-[#3f362c] uppercase transition-all hover:-translate-y-px hover:text-[#14110d] hover:underline hover:underline-offset-4 hover:decoration-[#9a7414]"
               >
                 {l.label}
               </a>
@@ -97,7 +99,7 @@ function Nav({
               href={`${WA_URL}?text=${encodeURIComponent(WA_TEXT)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-11 items-center rounded-full bg-[#14110d] px-5 text-[12px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-opacity hover:opacity-85"
+              className="flex h-11 items-center rounded-full bg-[#14110d] px-5 text-[12px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-all duration-300 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md"
             >
               WhatsApp ↗
             </a>
@@ -109,9 +111,52 @@ function Nav({
 }
 
 function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const { allowed } = useMotion();
+
+  // Bottle scroll parallax: the bottle grows 1 -> 1.06 and drifts up
+  // slightly as the hero scrolls away (GSAP scrub, transform only).
+  useEffect(() => {
+    if (!allowed) return;
+    const img = imgRef.current;
+    const section = sectionRef.current;
+    if (!img || !section) return;
+    const tween = gsap.fromTo(
+      img,
+      { scale: 1, y: 0 },
+      {
+        scale: 1.06,
+        y: -36,
+        ease: "none",
+        scrollTrigger: {
+          trigger: section,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      },
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      gsap.set(img, { scale: 1, y: 0 });
+    };
+  }, [allowed]);
+
   return (
-    <section id="hero" className="relative min-h-svh overflow-hidden bg-[#0b0908]">
+    <section ref={sectionRef} id="hero" className="relative min-h-svh overflow-hidden bg-[#0b0908]">
+      {/* Soft radial gold glow behind the bottle (CSS, no WebGL). */}
+      <div
+        className="pointer-events-none absolute right-0 top-[4%] h-[92%] w-full md:w-[54%]"
+        aria-hidden
+        style={{
+          background:
+            "radial-gradient(ellipse 58% 52% at 56% 42%, rgba(201,138,27,0.30), transparent 70%)",
+        }}
+      />
       <img
+        ref={imgRef}
         src={HERO.bottle}
         alt="LUVE Eau de Parfum — the bottle in the dark"
         className="absolute right-0 top-[4%] h-[92%] w-full object-cover object-[70%_center] opacity-90 md:w-[54%]"
@@ -129,9 +174,11 @@ function Hero() {
           {HERO.eyebrow}
         </p>
         <h1 className="display mt-6 text-[13vw] text-[#f3eee3] md:text-[7.5vw] lg:text-[7vw]">
-          {HERO.line1}
+          <KineticWords text={HERO.line1} riseOnly />
           <br />
-          <em>{HERO.line2}</em>
+          <em className="shimmer">
+            <KineticWords text={HERO.line2} riseOnly delay={0.18} />
+          </em>
         </h1>
         <p className="display mt-6 text-2xl italic text-[#f3eee3]/85 md:text-3xl">
           {HERO.sub}
@@ -158,7 +205,7 @@ function Finale() {
       <Reveal>
         <p className="eyebrow text-[#6b5f4f]">08:00 — the morning after</p>
         <h2 className="display mx-auto mt-4 max-w-4xl text-[13vw] md:text-[6.5vw]">
-          Take it <em>with you.</em>
+          Take it <em className="shimmer">with you.</em>
         </h2>
         <p className="mx-auto mt-6 max-w-md text-[15px] leading-relaxed text-[#3f362c]">
           A sample, not a store. One spray, eight hours of light — ask about
@@ -168,7 +215,7 @@ function Finale() {
           href={`${WA_URL}?text=${encodeURIComponent(WA_TEXT)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-10 inline-flex min-h-14 items-center rounded-full bg-[#14110d] px-8 text-[13px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-opacity hover:opacity-85"
+          className="mt-10 inline-flex min-h-14 items-center rounded-full bg-[#14110d] px-8 text-[13px] font-medium tracking-[0.14em] text-[#f3eee3] uppercase transition-all duration-300 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-lg"
         >
           Ask about the sample ↗
         </a>
@@ -203,14 +250,14 @@ function Footer({ onJump }: { onJump: (id: string) => void }) {
                 e.preventDefault();
                 onJump(c.id);
               }}
-              className="flex min-h-11 items-center text-[11px] font-medium tracking-[0.18em] text-[#3f362c] uppercase transition-colors hover:text-[#14110d]"
+              className="flex min-h-11 items-center text-[11px] font-medium tracking-[0.18em] text-[#3f362c] uppercase transition-colors hover:text-[#14110d] hover:underline hover:underline-offset-4 hover:decoration-[#9a7414]"
             >
               {c.time}&nbsp;&nbsp;{c.title}
             </a>
           ))}
           <a
             href="/llms.txt"
-            className="flex min-h-11 items-center text-[11px] font-medium tracking-[0.18em] text-[#3f362c] uppercase transition-colors hover:text-[#14110d]"
+            className="flex min-h-11 items-center text-[11px] font-medium tracking-[0.18em] text-[#3f362c] uppercase transition-colors hover:text-[#14110d] hover:underline hover:underline-offset-4 hover:decoration-[#9a7414]"
           >
             LLMS.TXT
           </a>
@@ -219,6 +266,15 @@ function Footer({ onJump }: { onJump: (id: string) => void }) {
       <p className="mt-10 text-[11px] tracking-[0.14em] text-[#6b5f4f] uppercase">
         Film &amp; photography: LUVE&nbsp;&nbsp;·&nbsp;&nbsp;Music: LUVE
       </p>
+      {/* Giant faded wordmark + thin gold rule. Decorative only. */}
+      <div
+        className="mt-12 overflow-hidden border-t border-[#9a7414]/30 pt-6"
+        aria-hidden
+      >
+        <p className="footer-wordmark display select-none text-center text-[clamp(88px,24vw,280px)] leading-[0.85] tracking-[0.04em]">
+          LUVE
+        </p>
+      </div>
     </footer>
   );
 }
@@ -275,6 +331,7 @@ function Site() {
 
   return (
     <div className="relative">
+      <LightShader />
       <Cursor />
       <Nav onJump={scrollToId} progress={progress} />
       <main id="main">

@@ -111,6 +111,15 @@ export default function LightDial({
             transform="rotate(-90 32 32)"
           />
           <circle cx={dotX} cy={dotY} r="3" fill="#c98a1b" />
+          <circle
+            cx={dotX}
+            cy={dotY}
+            r="3"
+            fill="none"
+            stroke="#c98a1b"
+            strokeWidth="1"
+            className="dial-pulse"
+          />
         </svg>
         <span className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[13px] font-medium leading-none tracking-wide text-[#14110d]">

@@ -29,7 +29,7 @@ export default function HourFinder() {
             Find your hour
           </p>
           <h2 className="display mt-4 text-[12vw] md:text-[5vw]">
-            When do <em>you</em> spray?
+            When do <em className="shimmer">you</em> spray?
           </h2>
           <div className="mt-10 flex flex-wrap gap-2" role="tablist" aria-label="Time of day">
             {HOURS.map((h) => (
@@ -39,15 +39,27 @@ export default function HourFinder() {
                 role="tab"
                 aria-selected={h.id === active}
                 onClick={() => setActive(h.id)}
-                className={`flex min-h-12 items-center rounded-full border px-6 text-[13px] font-medium tracking-[0.12em] uppercase transition-all duration-300 ${
+                className={`relative flex min-h-12 items-center rounded-full border px-6 text-[13px] font-medium tracking-[0.12em] uppercase transition-colors duration-300 ${
                   h.id === active
-                    ? "border-[#9a7414] bg-[#9a7414] text-[#14110d]"
+                    ? "border-[#9a7414] text-[#14110d]"
                     : dark
                       ? "border-[#f3eee3]/25 text-[#f3eee3]/75 hover:border-[#f3eee3]/60"
                       : "border-[#14110d]/25 text-[#14110d]/70 hover:border-[#14110d]/60"
                 }`}
               >
-                {h.name} · {h.time}
+                {h.id === active &&
+                  (allowed ? (
+                    <motion.span
+                      layoutId="hour-pill"
+                      className="absolute inset-0 rounded-full bg-[#9a7414]"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    />
+                  ) : (
+                    <span className="absolute inset-0 rounded-full bg-[#9a7414]" />
+                  ))}
+                <span className="relative">
+                  {h.name} · {h.time}
+                </span>
               </button>
             ))}
           </div>

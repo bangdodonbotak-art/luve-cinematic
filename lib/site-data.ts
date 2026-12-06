@@ -36,6 +36,10 @@ export interface Chapter {
   veil: string;
   /** Warm/cool tint wash over the film — one light direction, changing temperature. */
   tint: string;
+  /** Radial "sun" glow over the film — this chapter's light, low opacity. */
+  glow: string;
+  /** Position of the sun glow (CSS radial-gradient position). */
+  glowPos: string;
   dark: boolean;
 }
 
@@ -53,7 +57,9 @@ export const CHAPTERS: Chapter[] = [
     bg: "#0D0B09",
     veil:
       "linear-gradient(to top, rgba(13,11,9,0.88), rgba(13,11,9,0.30) 55%, rgba(13,11,9,0.18))",
-    tint: "rgba(201,138,27,0.10)",
+    tint: "rgba(201,138,27,0.05)",
+    glow: "rgba(201,138,27,0.30)",
+    glowPos: "62% 30%",
     dark: true,
   },
   {
@@ -69,7 +75,9 @@ export const CHAPTERS: Chapter[] = [
     bg: "#0F120F",
     veil:
       "linear-gradient(to top, rgba(15,18,15,0.88), rgba(15,18,15,0.30) 55%, rgba(15,18,15,0.20))",
-    tint: "rgba(96,128,72,0.12)",
+    tint: "rgba(96,128,72,0.06)",
+    glow: "rgba(150,175,95,0.26)",
+    glowPos: "28% 26%",
     dark: true,
   },
   {
@@ -85,7 +93,9 @@ export const CHAPTERS: Chapter[] = [
     bg: "#0C1220",
     veil:
       "linear-gradient(to top, rgba(12,18,32,0.88), rgba(12,18,32,0.30) 55%, rgba(12,18,32,0.20))",
-    tint: "rgba(70,100,160,0.18)",
+    tint: "rgba(70,100,160,0.09)",
+    glow: "rgba(95,125,195,0.32)",
+    glowPos: "68% 28%",
     dark: true,
   },
   {
@@ -101,7 +111,9 @@ export const CHAPTERS: Chapter[] = [
     bg: "#1A130A",
     veil:
       "linear-gradient(to top, rgba(26,19,10,0.88), rgba(26,19,10,0.32) 55%, rgba(26,19,10,0.22))",
-    tint: "rgba(201,138,27,0.22)",
+    tint: "rgba(201,138,27,0.11)",
+    glow: "rgba(225,145,45,0.36)",
+    glowPos: "26% 24%",
     dark: true,
   },
   {
@@ -117,7 +129,9 @@ export const CHAPTERS: Chapter[] = [
     bg: "#F3EEE3",
     veil:
       "linear-gradient(to top, rgba(243,238,227,0.72), rgba(243,238,227,0.18) 60%, rgba(243,238,227,0.10))",
-    tint: "rgba(154,116,20,0.12)",
+    tint: "rgba(154,116,20,0.06)",
+    glow: "rgba(245,215,145,0.34)",
+    glowPos: "50% 16%",
     dark: false,
   },
 ];

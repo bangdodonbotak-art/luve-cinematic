@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useMotion } from "@/lib/motion-gate";
 import Reveal from "./Reveal";
+import { KineticWords } from "./Kinetic";
 import type { Chapter } from "@/lib/site-data";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -115,6 +116,14 @@ export default function Chapter({
       />
       {/* Grade tint — one light direction, temperature changes per chapter. */}
       <div className="absolute inset-0" style={{ backgroundColor: chapter.tint }} />
+      {/* Sun glow — this chapter's light, a soft radial bloom over the film. */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden
+        style={{
+          background: `radial-gradient(circle at ${chapter.glowPos}, ${chapter.glow}, transparent 68%)`,
+        }}
+      />
       {/* Light sweep — a soft beam, 12s loop, only while the chapter is seen. */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         <div
@@ -129,13 +138,13 @@ export default function Chapter({
     <>
       <p className={`eyebrow ${eyebrowCls}`}>{chapter.kicker}</p>
       <h2 className={`display mt-5 max-w-xl text-[11vw] md:text-[4.6vw] ${headingCls}`}>
-        {chapter.line}
+        <KineticWords text={chapter.line} />
       </h2>
       <p className={`mt-6 max-w-md text-[15px] leading-relaxed ${bodyCls}`}>
         {chapter.body}
       </p>
-      <p className={`display mt-10 text-5xl italic md:text-6xl ${titleCls}`}>
-        {chapter.title}
+      <p className={`display shimmer mt-10 text-5xl italic md:text-6xl ${titleCls}`}>
+        <KineticWords text={chapter.title} />
       </p>
     </>
   );
@@ -198,7 +207,7 @@ export default function Chapter({
           <Reveal>
             <p className={`eyebrow ${eyebrowCls}`}>{chapter.kicker}</p>
             <h2 className={`display mt-4 max-w-5xl text-[13vw] md:text-[7.5vw] ${headingCls}`}>
-              {chapter.line}
+              <KineticWords text={chapter.line} />
             </h2>
             <div
               className={`mt-6 flex flex-col gap-6 md:flex-row md:items-end ${
@@ -208,8 +217,8 @@ export default function Chapter({
               <p className={`max-w-md text-[15px] leading-relaxed ${bodyCls}`}>
                 {chapter.body}
               </p>
-              <p className={`display shrink-0 text-5xl italic md:text-6xl ${titleCls}`}>
-                {chapter.title}
+              <p className={`display shimmer shrink-0 text-5xl italic md:text-6xl ${titleCls}`}>
+                <KineticWords text={chapter.title} />
               </p>
             </div>
           </Reveal>
@@ -231,13 +240,13 @@ export default function Chapter({
         <Reveal>
           <p className={`eyebrow ${eyebrowCls}`}>{chapter.kicker}</p>
           <h2 className={`display mx-auto mt-5 max-w-4xl text-[12vw] md:text-[6vw] ${headingCls}`}>
-            {chapter.line}
+            <KineticWords text={chapter.line} />
           </h2>
           <p className={`mx-auto mt-6 max-w-md text-[15px] leading-relaxed ${bodyCls}`}>
             {chapter.body}
           </p>
-          <p className={`display mt-8 text-5xl italic md:text-6xl ${titleCls}`}>
-            {chapter.title}
+          <p className={`display shimmer mt-8 text-5xl italic md:text-6xl ${titleCls}`}>
+            <KineticWords text={chapter.title} />
           </p>
         </Reveal>
         <Reveal delay={0.15} className="mt-12">
