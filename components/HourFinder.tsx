@@ -202,11 +202,11 @@ export default function HourFinder() {
               <AnimatePresence mode="wait">
                 <motion.img
                   key={hour.id}
-                  src="/bottle-cutout.webp"
+                  src="/bottle-cutout-alpha.webp"
                   alt="LUVE Eau de Parfum — the bottle"
                   loading="lazy"
                   decoding="async"
-                  className="bottle-feather relative aspect-[4/5] w-full object-cover mix-blend-screen"
+                  className="relative aspect-[4/5] w-full object-cover"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -215,11 +215,11 @@ export default function HourFinder() {
               </AnimatePresence>
             ) : (
               <img
-                src="/bottle-cutout.webp"
+                src="/bottle-cutout-alpha.webp"
                 alt="LUVE Eau de Parfum — the bottle"
                 loading="lazy"
                 decoding="async"
-                className="bottle-feather relative aspect-[4/5] w-full object-cover mix-blend-screen"
+                className="relative aspect-[4/5] w-full object-cover"
               />
             )}
             <p className="eyebrow relative mt-5 text-[#f3eee3]/80">
