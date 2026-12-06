@@ -224,10 +224,93 @@ body {
   animation: dialpulse 2.4s ease-out infinite;
 }
 
-/* Footer giant wordmark — faint outline, decorative only (aria-hidden). */
+/* Footer giant wordmark — SOLID dark gold, unmistakably legible (was a
+   10%-opacity ghost: rgba(154,116,20,0.1) + 30% ink stroke — invisible
+   in daylight on Dony's phone, 6 Des 2026). #A87B12 is the lightest gold
+   that clears 3:1 on cream #F3EEE3 (measured 3.30:1); champagne #C9A227
+   is only 2.09:1. 1px ink edge for definition. */
 .footer-wordmark {
-  -webkit-text-stroke: 1.5px rgba(20, 17, 13, 0.3);
-  color: rgba(154, 116, 20, 0.1);
+  color: #a87b12;
+  -webkit-text-stroke: 1px rgba(20, 17, 13, 0.35);
+}
+
+/* Aurora beams — three large soft light fields drifting across the whole
+   page (second moving-background layer, pure CSS, no WebGL, no new dep).
+   Screen blend: can only ever LIGHTEN, so it never fights text — golden
+   pools on dark sections, a gentle bright wash on cream. Transforms only
+   (composited, cheap); gradients are soft by construction, no filter
+   blur. Gate: the component unmounts when the motion gate closes; the
+   CSS below is belt-and-braces for reduced-motion. */
+.aurora-beam {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+.aurora-beam-1 {
+  width: 72vmax;
+  height: 72vmax;
+  left: -18vmax;
+  top: -12vmax;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 224, 160, 0.5),
+    rgba(255, 196, 100, 0.16) 48%,
+    transparent 72%
+  );
+  animation: aurora-drift-1 21s ease-in-out infinite alternate;
+}
+.aurora-beam-2 {
+  width: 56vmax;
+  height: 56vmax;
+  right: -14vmax;
+  top: 22vh;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 190, 110, 0.42),
+    rgba(201, 138, 27, 0.14) 50%,
+    transparent 72%
+  );
+  animation: aurora-drift-2 27s ease-in-out infinite alternate;
+}
+.aurora-beam-3 {
+  width: 46vmax;
+  height: 46vmax;
+  left: 30vw;
+  bottom: -16vmax;
+  background: radial-gradient(
+    closest-side,
+    rgba(170, 200, 255, 0.34),
+    rgba(70, 100, 160, 0.12) 50%,
+    transparent 72%
+  );
+  animation: aurora-drift-3 33s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift-1 {
+  from {
+    transform: translate3d(-6vw, 4vh, 0);
+  }
+  to {
+    transform: translate3d(24vw, -6vh, 0);
+  }
+}
+@keyframes aurora-drift-2 {
+  from {
+    transform: translate3d(8vw, -4vh, 0);
+  }
+  to {
+    transform: translate3d(-22vw, 8vh, 0);
+  }
+}
+@keyframes aurora-drift-3 {
+  from {
+    transform: translate3d(-4vw, 6vh, 0);
+  }
+  to {
+    transform: translate3d(10vw, -10vh, 0);
+  }
+}
+.motion-paused .aurora-beam {
+  animation: none !important;
 }
 
 /* Motion gate off: freeze CSS-driven motion, write final values. */
@@ -253,6 +336,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .aurora-beam {
+    animation: none !important;
+  }
   .kb,
   .sweep,
   .eq-bar {

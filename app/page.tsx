@@ -9,6 +9,7 @@ import { CHAPTERS, HERO, WA_URL, WA_TEXT, WA_NUMBER } from "@/lib/site-data";
 import Cursor from "@/components/Cursor";
 import LightDial from "@/components/LightDial";
 import LightShader from "@/components/LightShader";
+import AuroraBeams from "@/components/AuroraBeams";
 import Chapter from "@/components/Chapter";
 import DawnBreak from "@/components/DawnBreak";
 import NotesOrgan from "@/components/NotesOrgan";
@@ -386,6 +387,7 @@ function Site() {
   return (
     <div className="relative">
       <LightShader />
+      <AuroraBeams />
       <Cursor />
       <Nav onJump={scrollToId} />
       <main id="main">

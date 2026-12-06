@@ -5,9 +5,10 @@ import { useMotion } from "@/lib/motion-gate";
 import { getScrollProgress } from "@/lib/scroll-progress";
 
 // Raw WebGL light shader — no three.js, no new dependency.
-// One fullscreen quad: warm light blobs that visibly BREATHE (25–40s
-// cycles — the old 299s/785s cycles were measured as 0% pixels changed
-// in 8s) + animated film grain + vignette, blended over the page with
+// One fullscreen quad: warm light blobs that visibly DRIFT (10–14s
+// cycles, retimed 6 Des 2026 — the 25–40s cycles were measured at only
+// 1.13/255 pixel change per 8s and Dony experienced them as a still
+// image) + animated film grain + vignette, blended over the page with
 // mix-blend-mode: overlay so it reads as light falling across the room,
 // never as a layer covering text. Rendered at 0.5x resolution, DPR <= 1.5.
 // A u_mouse uniform lets the light drift ±0.05 with the pointer
@@ -50,22 +51,23 @@ void main() {
   p.x *= u_res.x / u_res.y;
   p += u_mouse * 0.05;
   float t = u_time;
-  // Three blobs, breathing on 25-40s cycles (visible inside one breath).
-  vec2 c1 = vec2(sin(t * 0.20) * 0.30, cos(t * 0.16) * 0.16);
-  vec2 c2 = vec2(cos(t * 0.22 + 2.0) * 0.36, sin(t * 0.18 + 1.0) * 0.20);
-  vec2 c3 = vec2(sin(t * 0.25 + 4.0) * 0.24, cos(t * 0.15 + 3.0) * 0.13);
+  // Three blobs, drifting on 10-14s cycles — a blob crosses a large part
+  // of its range inside 2-3s, so the light visibly moves on first look.
+  vec2 c1 = vec2(sin(t * 0.55) * 0.34, cos(t * 0.48) * 0.20);
+  vec2 c2 = vec2(cos(t * 0.62 + 2.0) * 0.40, sin(t * 0.52 + 1.0) * 0.24);
+  vec2 c3 = vec2(sin(t * 0.45 + 4.0) * 0.28, cos(t * 0.58 + 3.0) * 0.16);
   float b = 0.0;
-  b += 0.80 * exp(-dot(p - c1, p - c1) * 4.0);
-  b += 0.60 * exp(-dot(p - c2, p - c2) * 5.0);
-  b += 0.45 * exp(-dot(p - c3, p - c3) * 6.0);
+  b += 1.10 * exp(-dot(p - c1, p - c1) * 6.0);
+  b += 0.85 * exp(-dot(p - c2, p - c2) * 7.0);
+  b += 0.65 * exp(-dot(p - c3, p - c3) * 8.0);
   // Blob colour: cool blue night -> warm amber morning.
   vec3 nightCol = vec3(0.38, 0.48, 0.66);
   vec3 dayCol = vec3(0.88, 0.64, 0.30);
   vec3 blobCol = mix(nightCol, dayCol, u_day);
   // Vignette (darkens edges; works under overlay blend).
   float vig = smoothstep(0.95, 0.25, length(p));
-  // Animated grain, visible now (±0.06).
-  float grain = (hash(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * 0.12;
+  // Animated grain, visible (±0.09).
+  float grain = (hash(gl_FragCoord.xy + fract(t) * 100.0) - 0.5) * 0.18;
   // 0.5 is neutral under overlay blend: blobs lighten, vignette darkens.
   vec3 col = vec3(0.5) + blobCol * b * 0.5;
   col *= mix(0.80, 1.0, vig);
@@ -95,6 +97,17 @@ export default function LightShader() {
     if (killed || !glOk) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // Gate closed (paused / reduced-motion / hidden): freeze the canvas
+    // at opacity 0 and do NOT start the loop. Do NOT lose the GL context
+    // here — losing it fires a queued webglcontextlost event that this
+    // effect's own onLost catches on the re-run, setting glOk=false and
+    // killing the shader permanently until reload (Pause → Resume would
+    // never restore it — caught by verification 6 Des 2026).
+    if (!allowed) {
+      canvas.style.opacity = "0";
+      return;
+    }
 
     let gl: WebGLRenderingContext | null = null;
     try {
@@ -213,8 +226,8 @@ export default function LightShader() {
       raf = requestAnimationFrame(frame);
       const t = (now - start) / 1000;
       const day = getScrollProgress();
-      // ~0.55 over the night, ~0.28 over the morning (cream).
-      const op = 0.55 - day * 0.27;
+      // ~0.65 over the night, ~0.35 over the morning (cream).
+      const op = 0.65 - day * 0.30;
       if (Math.abs(op - lastOpacity) > 0.01) {
         canvas.style.opacity = op.toFixed(2);
         lastOpacity = op;
@@ -269,11 +282,10 @@ export default function LightShader() {
       document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("webglcontextlost", onLost);
       io?.disconnect();
-      try {
-        gl!.getExtension("WEBGL_lose_context")?.loseContext();
-      } catch {
-        /* ignore */
-      }
+      // NOTE: do NOT loseContext() here. The loss fires a queued
+      // webglcontextlost event that the re-run effect's onLost catches,
+      // setting glOk=false and unmounting the shader permanently until
+      // reload. The context is simply left idle when the loop stops.
     };
     // Re-run when the gate re-opens (allowed flips) so kick() restarts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
